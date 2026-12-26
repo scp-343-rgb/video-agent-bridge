@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.0 (2026-12-26)
+- **China AI Video/Image & LLM ecosystem support**:
+  - Added first-class agents & aliases for **Seedance / 即梦 / Seedream** (`seedance`), **Kling 可灵** (`kling`), **Hailuo 海螺** (`hailuo`), **Vidu** (`vidu`), **DeepSeek V3/R1** (`deepseek`), **Qwen 通义千问** (`qwen`), **Doubao 豆包** (`doubao`), **Kimi** (`kimi`), and **Zhipu GLM** (`glm`).
+  - Added explicit confirmation-gated API runners in `runners.py` for **Volcengine Ark Seedance Video API** (`ARK_API_KEY`) and **OpenAI-compatible Chinese LLMs** (`DEEPSEEK_API_KEY`, `DASHSCOPE_API_KEY`, `ARK_API_KEY`, `MOONSHOT_API_KEY`, `ZHIPU_API_KEY`).
+  - Generalized HTTP hub endpoints to `/api/web-bridge/{agent_id}/*` (preserving `/api/gemini-bridge/*` compatibility) and extended the Chrome/Edge MV3 companion extension to auto-detect and support **即梦/Dreamina、可灵、海螺、Vidu、DeepSeek、通义千问、Kimi** web portals with the same human-in-the-loop, single-tab claiming, Trusted-Types-safe DOM, and 1-click disconnect controls.
+  - Added `china-models-pack/` guide and `.env.example`.
+
 ## v0.3.0 (2026-12-26)
 - **First-class Claude Code & Cursor support**: Added `claude` and `cursor` to core `DIRECTED_AGENTS`, MCP tool enums, default room roles, and the Web Control Room (presence pills, `@claude`/`@cursor` composer, task assignee selector, and distinct sender badges).
 - **Installer packs for Claude Code & Cursor**: Added `claude-pack/` (`install_claude.ps1`, `install_claude.sh`, `claude_mcp_snippet.json`, `CLAUDE.md`) and `cursor-pack/` (`install_cursor.ps1`, `install_cursor.sh`, `cursor_mcp_snippet.json`, `video-agent-bridge.mdc`).

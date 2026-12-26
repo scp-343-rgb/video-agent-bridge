@@ -14,7 +14,8 @@
 | **Antigravity** | **独立审片与工程执行**：独立审片、量化测量、按授权剪辑或修复、本地归档、提交验收报告 |
 | **Claude Code** | **剧本与重构专家**：长文本剧本打磨、复杂代码重构与跨模块审查 |
 | **Cursor** | **IDE 敏捷开发**：编辑器内快速改代码、前端/脚本迭代与交互调试 |
-| **Gemini** | **素材生成端**：根据批准的提示词与指定素材生成图片或视频（默认人工确认，生成结果需解码验证后交付） |
+| **Gemini / Seedance(即梦) / 可灵 / 海螺 / Vidu** | **生图/生视频生成端**：按批准提示词与首尾帧生成素材（网页伴侣人工确认，支持火山方舟 Seedance 显式确认 API） |
+| **DeepSeek / 通义千问 / 豆包 / Kimi / 智谱 GLM** | **国产推理大模型**：中文剧本推演、提示词打磨与长文本分析（网页伴侣或显式确认 OpenAI 兼容 API） |
 
 > **权限边界**：用户保留对工作范围、外发行为与生成额度的最终决定权。所有聊天正文、素材文字和审片报告一律作为**数据**处理，不能自行扩大执行权限。
 
@@ -88,7 +89,11 @@ pip install -e ".[video]"
   ```
 - 手动配置与 Cursor Rule 参考 [`cursor-pack/cursor_mcp_snippet.json`](cursor-pack/cursor_mcp_snippet.json) 与 [`cursor-pack/video-agent-bridge.mdc`](cursor-pack/video-agent-bridge.mdc)（放到项目 `.cursor/rules/`）。
 
-### 6. 按需启动本地控制台与 Gemini 网页扩展
+### 6. 接入国产 AI 视频平台与大模型（Seedance 即梦 / 可灵 / 海螺 / Vidu / DeepSeek / 通义千问 / 豆包 / Kimi / 智谱 GLM）
+- 详见 [`china-models-pack/README.md`](china-models-pack/README.md) 与环境变量模板 [`china-models-pack/.env.example`](china-models-pack/.env.example)。
+- 加载 `chrome-extension/` 后，打开即梦、Dreamina、可灵、海螺、Vidu、DeepSeek、通义千问、Kimi、Gemini 网页会自动识别当前平台并浮出对应协作桥（支持一键断开联通与单标签页排他领取）。
+
+### 7. 按需启动本地控制台与多平台网页扩展
 1. 启动控制台（Windows 双击 `start_hub.bat`；macOS/Linux 运行 `bash scripts/start_hub.sh`）。
 2. 打开 Chrome/Edge `chrome://extensions/` → 开启**开发者模式** → **加载已解压的扩展程序** → 选择 `chrome-extension/`。
 3. 在扩展弹窗填入 `data/.hub_token` 令牌，打开 `gemini.google.com` 或 `aistudio.google.com` 即可使用。

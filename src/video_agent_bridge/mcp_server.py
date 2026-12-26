@@ -25,10 +25,14 @@ from video_agent_bridge.db import BridgeDB, normalize_agent_id, resolve_db_path
 from video_agent_bridge.runners import (
     DEFAULT_HUB_HOST,
     DEFAULT_HUB_PORT,
+    OPENAI_COMPAT_PROVIDERS,
     build_agent_context_hint,
     build_external_dispatch_preview,
     call_codex_cli_direct,
     call_gemini_api_direct,
+    call_openai_compat_api,
+    call_seedance_ark_api,
+    describe_external_service,
     ensure_hub_running,
     find_codex_cli,
     is_port_open,
@@ -170,7 +174,15 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "to": {"type": "string", "enum": ["codex", "gemini", "antigravity", "claude", "cursor"], "description": "目标智能体"},
+                "to": {
+                    "type": "string",
+                    "enum": [
+                        "codex", "antigravity", "claude", "cursor",
+                        "gemini", "seedance", "kling", "hailuo", "vidu",
+                        "deepseek", "qwen", "doubao", "kimi", "glm"
+                    ],
+                    "description": "目标智能体或模型端（支持国内外生图生视频平台与大模型）",
+                },
                 "message": {"type": "string", "description": "请求正文"},
                 "room_id": {"type": "string", "description": "房间 ID，默认 default"},
                 "attachments": {"type": "array", "items": ATTACHMENT_ITEM_SCHEMA, "description": "可选：位于批准目录内的附件或首/尾帧槽位对象"},
@@ -255,7 +267,15 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "properties": {
                 "room_id": {"type": "string", "description": "房间 ID，默认 default"},
                 "title": {"type": "string", "description": "任务标题"},
-                "assignee": {"type": "string", "enum": ["antigravity", "codex", "gemini", "claude", "cursor", "user", "all"]},
+                "assignee": {
+                    "type": "string",
+                    "enum": [
+                        "antigravity", "codex", "claude", "cursor",
+                        "gemini", "seedance", "kling", "hailuo", "vidu",
+                        "deepseek", "qwen", "doubao", "kimi", "glm",
+                        "user", "all"
+                    ],
+                },
                 "stage": {"type": "string", "enum": ["planning", "prompts", "generation", "coding", "review", "archive", "general"]},
                 "description": {"type": "string", "description": "详细要求与验收标准"},
                 "shot_ref": {"type": "string", "description": "可选：镜头编号"},
@@ -287,7 +307,15 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "properties": {
                 "task_id": {"type": "integer", "description": "任务 ID"},
                 "status": {"type": "string", "enum": ["todo", "in_progress", "review", "changes_requested", "needs_verification", "done"]},
-                "assignee": {"type": "string", "enum": ["antigravity", "codex", "gemini", "claude", "cursor", "user", "all"]},
+                "assignee": {
+                    "type": "string",
+                    "enum": [
+                        "antigravity", "codex", "claude", "cursor",
+                        "gemini", "seedance", "kling", "hailuo", "vidu",
+                        "deepseek", "qwen", "doubao", "kimi", "glm",
+                        "user", "all"
+                    ],
+                },
                 "result_summary": {"type": "string", "description": "交付结果与路径摘要"},
                 "review_feedback": {"type": "string", "description": "审片意见或返工理由"},
                 "request_id": {"type": "string", "description": "每轮返工建议指定房间内唯一 ID。重试请原样复用，新一轮换新 ID。省略时，相同内容按重试处理。"},
@@ -696,13 +724,9 @@ class VideoBridgeMCPServer:
         confirm_external = bool(args.get("confirm_external", False))
         include_context = bool(args.get("include_context", False))
 
-        # Strict external dispatch gate: NEVER silently call Gemini API or external Codex CLI!
+        # Strict external dispatch gate: NEVER silently call external APIs or CLI!
         if mode in ("api", "direct"):
-            service_label = (
-                f"Gemini API ({os.environ.get('VIDEO_BRIDGE_GEMINI_MODEL', 'gemini-2.5-flash')})"
-                if mode == "api"
-                else f"Local Codex CLI ({' '.join(find_codex_cli() or ['codex'])})"
-            )
+            service_label = describe_external_service(target, mode)
             if not confirm_external:
                 return build_external_dispatch_preview(
                     target_service=service_label,
@@ -759,6 +783,51 @@ class VideoBridgeMCPServer:
                     meta={"via": "gemini_api", "model": api_res.get("model")},
                 )
                 return {"status": "answered", "via": "gemini_api", "request": req_msg, "reply": reply}
+            return {"status": "error", "error": api_res.get("error"), "request": req_msg}
+
+        # Explicit, user-confirmed Volcengine Ark Seedance Video API call
+        if mode == "api" and target == "seedance" and confirm_external:
+            api_res = call_seedance_ark_api(prompt=message, attachments=attachments, room=room)
+            if api_res.get("ok"):
+                reply = self.db.post_message(
+                    room_id=room_id,
+                    sender="seedance",
+                    content=api_res["text"],
+                    recipients=[self.agent_id],
+                    kind="handoff",
+                    reply_to=req_msg["id"],
+                    task_id=task_id,
+                    meta={
+                        "via": "seedance_ark_api",
+                        "model": api_res.get("model"),
+                        "external_task_id": api_res.get("external_task_id"),
+                    },
+                )
+                return {"status": "answered", "via": "seedance_ark_api", "request": req_msg, "reply": reply}
+            return {"status": "error", "error": api_res.get("error"), "request": req_msg}
+
+        # Explicit, user-confirmed OpenAI-compatible Chinese LLM API (DeepSeek / Qwen / Doubao / Kimi / GLM)
+        if mode == "api" and target in OPENAI_COMPAT_PROVIDERS and confirm_external:
+            ctx = build_agent_context_hint(self.db, room_id) if include_context else ""
+            api_res = call_openai_compat_api(
+                provider=target,
+                prompt=message,
+                attachments=attachments,
+                room=room,
+                system_instruction=ctx or None,
+            )
+            if api_res.get("ok"):
+                reply = self.db.post_message(
+                    room_id=room_id,
+                    sender=target,
+                    content=api_res["text"],
+                    recipients=[self.agent_id],
+                    kind="chat",
+                    reply_to=req_msg["id"],
+                    task_id=task_id,
+                    meta={"via": f"{target}_api", "model": api_res.get("model")},
+                )
+                return {"status": "answered", "via": f"{target}_api", "request": req_msg, "reply": reply}
             return {"status": "error", "error": api_res.get("error"), "request": req_msg}
 
         # Explicit, user-confirmed Codex CLI call

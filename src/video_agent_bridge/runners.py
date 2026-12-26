@@ -4,6 +4,16 @@ By default, Video Agent Bridge is 100% local-only (`--no-auto-hub` and `mode="ro
 External model/CLI dispatch NEVER happens implicitly: callers must explicitly choose
 `mode="api"` or `mode="direct"` AND pass `confirm_external=True` after showing the user
 the exact file list and destination service.
+
+Supported explicit API providers (all gated by confirm_external=True):
+- Gemini REST API (`GEMINI_API_KEY`)
+- OpenAI-compatible Chinese & international LLMs:
+  - DeepSeek (`DEEPSEEK_API_KEY`, https://api.deepseek.com/v1)
+  - Qwen / DashScope (`DASHSCOPE_API_KEY`, https://dashscope.aliyuncs.com/compatible-mode/v1)
+  - Doubao / Volcengine Ark (`ARK_API_KEY`, https://ark.cn-beijing.volces.com/api/v3)
+  - Kimi / Moonshot (`MOONSHOT_API_KEY`, https://api.moonshot.cn/v1)
+  - Zhipu GLM (`ZHIPU_API_KEY`, https://open.bigmodel.cn/api/paas/v4)
+- ByteDance Volcengine Ark Seedance Video Generation (`ARK_API_KEY` + `SEEDANCE_MODEL`)
 """
 
 from __future__ import annotations
@@ -26,6 +36,50 @@ from .security import guess_mime_type, validate_approved_file
 
 DEFAULT_HUB_HOST = "127.0.0.1"
 DEFAULT_HUB_PORT = int(os.environ.get("VIDEO_BRIDGE_PORT", "8765"))
+
+# Registry of OpenAI-compatible LLM providers (China & custom)
+OPENAI_COMPAT_PROVIDERS: dict[str, dict[str, str]] = {
+    "deepseek": {
+        "label": "DeepSeek API",
+        "base_url_env": "DEEPSEEK_BASE_URL",
+        "default_base_url": "https://api.deepseek.com/v1",
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "model_env": "DEEPSEEK_MODEL",
+        "default_model": "deepseek-chat",
+    },
+    "qwen": {
+        "label": "Qwen / DashScope API",
+        "base_url_env": "DASHSCOPE_BASE_URL",
+        "default_base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "api_key_env": "DASHSCOPE_API_KEY",
+        "model_env": "QWEN_MODEL",
+        "default_model": "qwen-plus",
+    },
+    "doubao": {
+        "label": "Doubao / Volcengine Ark API",
+        "base_url_env": "ARK_BASE_URL",
+        "default_base_url": "https://ark.cn-beijing.volces.com/api/v3",
+        "api_key_env": "ARK_API_KEY",
+        "model_env": "DOUBAO_MODEL",
+        "default_model": "doubao-1-5-pro-32k-250115",
+    },
+    "kimi": {
+        "label": "Kimi / Moonshot API",
+        "base_url_env": "MOONSHOT_BASE_URL",
+        "default_base_url": "https://api.moonshot.cn/v1",
+        "api_key_env": "MOONSHOT_API_KEY",
+        "model_env": "KIMI_MODEL",
+        "default_model": "moonshot-v1-auto",
+    },
+    "glm": {
+        "label": "Zhipu GLM API",
+        "base_url_env": "ZHIPU_BASE_URL",
+        "default_base_url": "https://open.bigmodel.cn/api/paas/v4",
+        "api_key_env": "ZHIPU_API_KEY",
+        "model_env": "GLM_MODEL",
+        "default_model": "glm-4-plus",
+    },
+}
 
 
 def is_port_open(host: str = DEFAULT_HUB_HOST, port: int = DEFAULT_HUB_PORT, timeout: float = 0.25) -> bool:
@@ -92,6 +146,22 @@ def ensure_hub_running(
         return {"running": False, "started_now": False, "url": url, "error": str(exc)}
 
     return {"running": True, "started_now": True, "url": url, "log_file": str(log_file)}
+
+
+def describe_external_service(target: str, mode: str) -> str:
+    if mode == "direct":
+        return f"Local Codex CLI ({' '.join(find_codex_cli() or ['codex'])})"
+    if target == "gemini":
+        return f"Gemini API ({os.environ.get('VIDEO_BRIDGE_GEMINI_MODEL', 'gemini-2.5-flash')})"
+    if target == "seedance":
+        model = os.environ.get("SEEDANCE_MODEL", "doubao-seedance-1-0-pro-250528")
+        return f"Volcengine Ark Seedance Video API ({model})"
+    if target in OPENAI_COMPAT_PROVIDERS:
+        cfg = OPENAI_COMPAT_PROVIDERS[target]
+        model = os.environ.get(cfg["model_env"], cfg["default_model"])
+        base = os.environ.get(cfg["base_url_env"], cfg["default_base_url"])
+        return f"{cfg['label']} ({model} @ {base})"
+    return f"External API ({target})"
 
 
 def build_external_dispatch_preview(
@@ -180,6 +250,143 @@ def call_gemini_api_direct(
         return {"ok": False, "error": f"Gemini API HTTP {exc.code}: {detail}"}
     except Exception as exc:
         return {"ok": False, "error": f"Gemini API call failed: {exc}"}
+
+
+def call_openai_compat_api(
+    provider: str,
+    prompt: str,
+    attachments: list[Any] | None = None,
+    room: dict[str, Any] | None = None,
+    system_instruction: str | None = None,
+) -> dict[str, Any]:
+    """Call DeepSeek, Qwen, Doubao, Kimi, or GLM via standard OpenAI-compatible /chat/completions."""
+    cfg = OPENAI_COMPAT_PROVIDERS.get(provider)
+    if not cfg:
+        return {"ok": False, "error": f"不支持的 OpenAI 兼容模型提供方：{provider}"}
+
+    api_key = os.environ.get(cfg["api_key_env"], "").strip()
+    if not api_key:
+        return {
+            "ok": False,
+            "error": f"{cfg['api_key_env']} 未配置，无法直连 {cfg['label']}（也可通过网页扩展或本地房间协作）。",
+        }
+
+    base_url = os.environ.get(cfg["base_url_env"], cfg["default_base_url"]).rstrip("/")
+    model_name = os.environ.get(cfg["model_env"], cfg["default_model"]).strip()
+    allowed_roots = (room or {}).get("allowed_roots") or []
+    workspace_dir = (room or {}).get("workspace_dir") or ""
+
+    user_content: list[dict[str, Any]] = []
+    text_additions: list[str] = []
+    for item in attachments or []:
+        raw = item.get("path") if isinstance(item, dict) else str(item)
+        real_p = validate_approved_file(raw, allowed_roots, workspace_dir)
+        mime = guess_mime_type(real_p)
+        if mime.startswith("image/"):
+            if real_p.stat().st_size > 10 * 1024 * 1024:
+                return {"ok": False, "error": f"图片附件 `{real_p.name}` 超过 10MB，已停止外发。"}
+            b64 = base64.b64encode(real_p.read_bytes()).decode("ascii")
+            user_content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
+        elif mime.startswith("text/") or real_p.suffix.lower() in (".md", ".json", ".srt", ".py", ".txt"):
+            snippet = real_p.read_text(encoding="utf-8", errors="replace")[:16000]
+            text_additions.append(f"--- 附件 {real_p.name} ---\n{snippet}")
+        else:
+            return {"ok": False, "error": f"{cfg['label']} 文本/图像接口不支持直接内联 `{real_p.name}`（{mime}）。"}
+
+    full_prompt = prompt + ("\n\n" + "\n\n".join(text_additions) if text_additions else "")
+    messages: list[dict[str, Any]] = []
+    if system_instruction:
+        messages.append({"role": "system", "content": system_instruction})
+    if user_content:
+        user_content.append({"type": "text", "text": full_prompt})
+        messages.append({"role": "user", "content": user_content})
+    else:
+        messages.append({"role": "user", "content": full_prompt})
+
+    body = {"model": model_name, "messages": messages}
+    req = urllib.request.Request(
+        f"{base_url}/chat/completions",
+        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        choices = payload.get("choices") or []
+        if not choices:
+            return {"ok": False, "error": f"{cfg['label']} returned no choices: {payload}"}
+        msg_obj = choices[0].get("message") or {}
+        text = (msg_obj.get("content") or "").strip()
+        reasoning = (msg_obj.get("reasoning_content") or "").strip()
+        if reasoning and not text:
+            text = reasoning
+        return {"ok": True, "text": text, "model": model_name, "provider": provider}
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        return {"ok": False, "error": f"{cfg['label']} HTTP {exc.code}: {detail}"}
+    except Exception as exc:
+        return {"ok": False, "error": f"{cfg['label']} call failed: {exc}"}
+
+
+def call_seedance_ark_api(
+    prompt: str,
+    attachments: list[Any] | None = None,
+    room: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Submit an explicit, user-confirmed video generation task to ByteDance Volcengine Ark Seedance API."""
+    api_key = os.environ.get("ARK_API_KEY", "").strip()
+    if not api_key:
+        return {
+            "ok": False,
+            "error": "ARK_API_KEY 未配置，无法直连火山方舟 Seedance API（可使用即梦/Dreamina 网页扩展人工确认模式）。",
+        }
+    base_url = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").rstrip("/")
+    model_name = os.environ.get("SEEDANCE_MODEL", "doubao-seedance-1-0-pro-250528").strip()
+    allowed_roots = (room or {}).get("allowed_roots") or []
+    workspace_dir = (room or {}).get("workspace_dir") or ""
+
+    content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+    for idx, item in enumerate(attachments or []):
+        raw = item.get("path") if isinstance(item, dict) else str(item)
+        slot = (item.get("slot") or item.get("slot_label") or "").strip() if isinstance(item, dict) else ""
+        real_p = validate_approved_file(raw, allowed_roots, workspace_dir)
+        mime = guess_mime_type(real_p)
+        if not mime.startswith("image/"):
+            return {"ok": False, "error": f"Seedance 首/尾帧附件必须为图片文件，当前为 `{real_p.name}`（{mime}）。"}
+        if real_p.stat().st_size > 10 * 1024 * 1024:
+            return {"ok": False, "error": f"图片 `{real_p.name}` 超过 10MB 限制，已停止提交。"}
+        b64 = base64.b64encode(real_p.read_bytes()).decode("ascii")
+        img_item: dict[str, Any] = {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}}
+        if slot in ("first_frame", "last_frame"):
+            img_item["role"] = slot
+        elif idx == 0 and len(attachments or []) > 1:
+            img_item["role"] = "first_frame"
+        content.append(img_item)
+
+    body = {"model": model_name, "content": content}
+    req = urllib.request.Request(
+        f"{base_url}/contents/generations/tasks",
+        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        task_id = payload.get("id") or payload.get("task_id") or ""
+        return {
+            "ok": True,
+            "model": model_name,
+            "external_task_id": task_id,
+            "raw": payload,
+            "text": f"已提交火山方舟 Seedance 视频生成任务（model={model_name}, task_id={task_id}）。生成完成后请下载至批准目录并通过 bridge_deliver_media 解码验收入库。",
+        }
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        return {"ok": False, "error": f"Volcengine Ark Seedance HTTP {exc.code}: {detail}"}
+    except Exception as exc:
+        return {"ok": False, "error": f"Volcengine Ark Seedance call failed: {exc}"}
 
 
 def find_codex_cli() -> list[str] | None:

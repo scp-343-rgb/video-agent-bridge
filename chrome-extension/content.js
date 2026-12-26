@@ -2,7 +2,21 @@
   if (window.__VIDEO_AGENT_BRIDGE_LOADED__) return;
   window.__VIDEO_AGENT_BRIDGE_LOADED__ = true;
 
-  const isAIStudio = location.hostname.includes("aistudio.google.com");
+  const host = location.hostname.toLowerCase();
+  const isAIStudio = host.includes("aistudio.google.com");
+  const PLATFORM = (() => {
+    if (host.includes("jimeng.jianying.com") || host.includes("dreamina.capcut.com")) {
+      return { id: "seedance", title: "Seedance / 即梦桥" };
+    }
+    if (host.includes("klingai.com")) return { id: "kling", title: "可灵 Kling 桥" };
+    if (host.includes("hailuoai.")) return { id: "hailuo", title: "海螺 Hailuo 桥" };
+    if (host.includes("vidu.")) return { id: "vidu", title: "Vidu 协作桥" };
+    if (host.includes("deepseek.com")) return { id: "deepseek", title: "DeepSeek 协作桥" };
+    if (host.includes("qwen.ai")) return { id: "qwen", title: "通义千问协作桥" };
+    if (host.includes("kimi.moonshot.cn")) return { id: "kimi", title: "Kimi 协作桥" };
+    return { id: "gemini", title: "Gemini 协作桥" };
+  })();
+  const BRIDGE_API = `/api/web-bridge/${PLATFORM.id}`;
   const TAB_ID = `tab-${(crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)).slice(0, 8)}`;
 
   const state = {
@@ -81,11 +95,18 @@
           "textarea",
           '[contenteditable="true"]',
         ]
-      : [
+      : PLATFORM.id === "gemini"
+      ? [
           'rich-textarea .ql-editor[contenteditable="true"]',
           '.ql-editor[contenteditable="true"]',
           'div[role="textbox"][contenteditable="true"]',
           "textarea",
+        ]
+      : [
+          "textarea:not([disabled])",
+          'div[contenteditable="true"][role="textbox"]',
+          'div[contenteditable="true"]',
+          'input[type="text"]',
         ];
     for (const sel of selectors) {
       const box = document.querySelector(sel);
@@ -129,7 +150,9 @@
   function getModelResponses() {
     const selectors = isAIStudio
       ? ['ms-chat-turn[data-turn-role="Model"] .turn-content', ".model-prompt-container .text-chunk", "ms-text-chunk"]
-      : ["model-response .markdown", "model-response message-content", ".response-container .markdown", "message-content .markdown"];
+      : PLATFORM.id === "gemini"
+      ? ["model-response .markdown", "model-response message-content", ".response-container .markdown", "message-content .markdown"]
+      : [".ds-markdown", ".markdown-body", ".chat-message-assistant", ".markdown", "article"];
     for (const sel of selectors) {
       const nodes = Array.from(document.querySelectorAll(sel));
       if (nodes.length) return nodes;
@@ -255,7 +278,7 @@
     renderPanel();
 
     try {
-      const claimRes = await hubApi(`/api/gemini-bridge/claim/${reqMsg.id}`, "POST", { tab_id: TAB_ID });
+      const claimRes = await hubApi(`${BRIDGE_API}/claim/${reqMsg.id}`, "POST", { tab_id: TAB_ID });
       if (!claimRes.ok) {
         state.statusText =
           claimRes.status === 409
@@ -280,7 +303,7 @@
         renderPanel();
         const attCheck = await attachAndVerifyOrderedFiles(reqMsg.attachments, inputEl);
         if (!attCheck.ok) {
-          await hubApi(`/api/gemini-bridge/needs-verification/${reqMsg.id}`, "POST", {
+          await hubApi(`${BRIDGE_API}/needs-verification/${reqMsg.id}`, "POST", {
             tab_id: TAB_ID,
             reason: attCheck.error,
           });
@@ -302,7 +325,7 @@
     const nodes = getModelResponses();
     const text = getLatestModelText();
     if (nodes.length <= state.baselineCount && text === state.baselineText) {
-      await hubApi(`/api/gemini-bridge/needs-verification/${reqMsg.id}`, "POST", {
+      await hubApi(`${BRIDGE_API}/needs-verification/${reqMsg.id}`, "POST", {
         tab_id: TAB_ID,
         reason: "未检测到新的 Gemini 回复（禁止使用旧回复结单）",
       });
@@ -315,7 +338,7 @@
       renderPanel();
       return;
     }
-    const res = await hubApi("/api/gemini-bridge/reply", "POST", {
+    const res = await hubApi(`${BRIDGE_API}/reply`, "POST", {
       room_id: reqMsg.room_id,
       reply_to: reqMsg.id,
       tab_id: TAB_ID,
@@ -339,7 +362,7 @@
     if (!filePath || !filePath.trim()) return;
     state.statusText = "正在执行本地媒体解码校验与入库...";
     renderPanel();
-    const res = await hubApi("/api/gemini-bridge/deliver-media", "POST", {
+    const res = await hubApi(`${BRIDGE_API}/deliver-media`, "POST", {
       room_id: reqMsg.room_id,
       reply_to: reqMsg.id,
       task_id: reqMsg.task_id,
@@ -359,7 +382,7 @@
   async function markNeedsVerification(reqMsg) {
     const reason = prompt("请输入待核对原因（如：生成超时、画面异常、需人工复查）：", "生成超时待核对");
     if (!reason) return;
-    await hubApi(`/api/gemini-bridge/needs-verification/${reqMsg.id}`, "POST", {
+    await hubApi(`${BRIDGE_API}/needs-verification/${reqMsg.id}`, "POST", {
       tab_id: TAB_ID,
       reason,
     });
@@ -379,7 +402,7 @@
       state.statusText = "已手动断开联通（已停止所有轮询，点击「恢复联通」可重连）。";
       if (state.hubToken) {
         await hubApi(
-          `/api/gemini-bridge/disconnect?room_id=${encodeURIComponent(state.roomId)}&tab_id=${encodeURIComponent(TAB_ID)}`,
+          `${BRIDGE_API}/disconnect?room_id=${encodeURIComponent(state.roomId)}&tab_id=${encodeURIComponent(TAB_ID)}`,
           "POST"
         );
       }
@@ -407,7 +430,7 @@
     const header = el("div", { className: "vab-header" }, [
       el("div", { className: "vab-title" }, [
         el("span", { className: `vab-dot ${state.enabled && state.connected ? "online" : ""}` }),
-        el("span", { text: "Gemini 协作桥" }),
+        el("span", { text: PLATFORM.title }),
         state.enabled && pendingCount ? el("span", { className: "vab-badge", text: String(pendingCount) }) : null,
       ]),
       el("div", { className: "vab-header-btns" }, [
@@ -493,7 +516,7 @@
       );
     }
 
-    bodyChildren.push(el("div", { className: "vab-section-title", text: `待 @Gemini 处理的队列 (${pendingCount})` }));
+    bodyChildren.push(el("div", { className: "vab-section-title", text: `待 @${PLATFORM.id} 处理的队列 (${pendingCount})` }));
 
     if (pendingCount > 0) {
       for (const m of state.pending) {
@@ -501,7 +524,7 @@
         bodyChildren.push(
           el("div", { className: "vab-card pending" }, [
             el("div", { className: "vab-card-head" }, [
-              el("strong", { text: `@${m.sender} → @gemini` }),
+              el("strong", { text: `@${m.sender} → @${PLATFORM.id}` }),
               el("span", { text: `#${m.id}` }),
             ]),
             el("div", { className: "vab-card-text", text: m.content }),
@@ -548,7 +571,7 @@
       return;
     }
     const res = await hubApi(
-      `/api/gemini-bridge/pending?room_id=${encodeURIComponent(state.roomId)}&tab_id=${encodeURIComponent(TAB_ID)}&source_url=${encodeURIComponent(location.href)}`
+      `${BRIDGE_API}/pending?room_id=${encodeURIComponent(state.roomId)}&tab_id=${encodeURIComponent(TAB_ID)}&source_url=${encodeURIComponent(location.href)}`
     );
     if (!res.ok) {
       state.connected = false;

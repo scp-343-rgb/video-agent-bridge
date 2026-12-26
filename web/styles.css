@@ -164,6 +164,8 @@ select:focus, input:focus, textarea:focus { border-color: var(--accent); }
 .sender-gemini { background: rgba(192,132,252,0.18); color: var(--gemini); }
 .sender-claude { background: rgba(251,146,60,0.2); color: #fdba74; }
 .sender-cursor { background: rgba(96,165,250,0.2); color: #93c5fd; }
+.sender-seedance, .sender-kling, .sender-hailuo, .sender-vidu { background: rgba(244,114,182,0.2); color: #f9a8d4; }
+.sender-deepseek, .sender-qwen, .sender-doubao, .sender-kimi, .sender-glm { background: rgba(45,212,191,0.2); color: #5eead4; }
 .sender-user { background: rgba(251,191,36,0.18); color: var(--user); }
 .msg-body { font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .msg-time { color: var(--muted); font-size: 11px; }

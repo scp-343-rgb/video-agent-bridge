@@ -33,7 +33,7 @@ if str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 from video_agent_bridge import __version__
-from video_agent_bridge.db import BridgeDB, DEFAULT_PROJECT_ROOT, normalize_agent_id, resolve_db_path
+from video_agent_bridge.db import BridgeDB, DEFAULT_PROJECT_ROOT, DIRECTED_AGENTS, normalize_agent_id, resolve_db_path
 from video_agent_bridge.runners import DEFAULT_HUB_HOST, DEFAULT_HUB_PORT
 from video_agent_bridge.security import (
     load_or_create_hub_token,
@@ -149,6 +149,17 @@ def create_app(
         f"http://localhost:{port}",
         "https://gemini.google.com",
         "https://aistudio.google.com",
+        "https://jimeng.jianying.com",
+        "https://dreamina.capcut.com",
+        "https://app.klingai.com",
+        "https://klingai.com",
+        "https://hailuoai.com",
+        "https://hailuoai.video",
+        "https://www.vidu.cn",
+        "https://www.vidu.com",
+        "https://chat.deepseek.com",
+        "https://chat.qwen.ai",
+        "https://kimi.moonshot.cn",
     ]
     ext_id = os.environ.get("VIDEO_BRIDGE_EXTENSION_ID", "").strip()
     if ext_id:
@@ -386,17 +397,20 @@ def create_app(
             raise HTTPException(status_code=code, detail=res.get("error", "Update failed"))
         return res
 
-    # Gemini Web Extension Bridge Endpoints (Authenticated + Single-Tab Exclusive Claim + Verified Media Delivery)
-    @app.get("/api/gemini-bridge/pending", dependencies=[Depends(require_auth)])
-    def gemini_pending(
-        room_id: str = Query(default="default"),
-        source_url: str = "",
-        tab_id: str = "",
-    ) -> dict[str, Any]:
+    # Multi-Platform Web Companion Bridge Endpoints (Gemini, Seedance/即梦, Kling, Hailuo, Vidu, DeepSeek, Qwen, Kimi, etc.)
+    WEB_BRIDGE_AGENTS = {"gemini", "seedance", "kling", "hailuo", "vidu", "deepseek", "qwen", "doubao", "kimi", "glm"}
+
+    def _validate_web_agent(agent_id: str) -> str:
+        norm = normalize_agent_id(agent_id)
+        if norm not in WEB_BRIDGE_AGENTS:
+            raise HTTPException(status_code=403, detail=f"不支持通过网页伴侣桥接代理身份 `{agent_id}`")
+        return norm
+
+    def _web_bridge_pending(agent_id: str, room_id: str, source_url: str, tab_id: str) -> dict[str, Any]:
+        aid = _validate_web_agent(agent_id)
         ensure_room_authorized(room_id)
         db.heartbeat_agent(
-            "gemini",
-            display_name="Gemini 生成端 (网页)",
+            aid,
             transport="chrome-extension",
             status="watching",
             listener_state="listening",
@@ -404,20 +418,19 @@ def create_app(
             active_room_id=room_id,
             meta={"source_url": source_url, "tab_id": tab_id},
         )
-        pending = db.get_pending_for_agent("gemini", room_id=room_id)
+        pending = db.get_pending_for_agent(aid, room_id=room_id)
         rooms = [
             r
             for r in db.list_rooms()
             if r.get("web_enabled", True) and (room_allowlist is None or r["id"] in room_allowlist)
         ]
-        return {"ok": True, "pending": pending, "rooms": rooms}
+        return {"ok": True, "agent_id": aid, "pending": pending, "rooms": rooms}
 
-    @app.post("/api/gemini-bridge/disconnect", dependencies=[Depends(require_auth)])
-    def gemini_disconnect(room_id: str = Query(default="default"), tab_id: str = "") -> dict[str, Any]:
+    def _web_bridge_disconnect(agent_id: str, room_id: str, tab_id: str) -> dict[str, Any]:
+        aid = _validate_web_agent(agent_id)
         ensure_room_authorized(room_id)
         agent = db.heartbeat_agent(
-            "gemini",
-            display_name="Gemini 生成端 (网页)",
+            aid,
             transport="chrome-extension",
             status="offline",
             listener_state="offline",
@@ -427,23 +440,23 @@ def create_app(
         )
         return {"ok": True, "agent": agent}
 
-    @app.post("/api/gemini-bridge/claim/{message_id}", dependencies=[Depends(require_auth)])
-    def gemini_claim(message_id: int, req: GeminiClaimReq) -> dict[str, Any]:
+    def _web_bridge_claim(agent_id: str, message_id: int, req: GeminiClaimReq) -> dict[str, Any]:
+        aid = _validate_web_agent(agent_id)
         orig = db.get_message(message_id)
         if not orig:
             raise HTTPException(status_code=404, detail="Message not found")
         ensure_room_authorized(orig["room_id"])
-        if "gemini" not in orig["recipients"] and "all" not in orig["recipients"]:
-            raise HTTPException(status_code=403, detail="该消息不是发给 Gemini 的，禁止领取")
-        res = db.claim_message(message_id, claimer_id="gemini", claim_token=req.tab_id)
+        if aid not in orig["recipients"] and "all" not in orig["recipients"]:
+            raise HTTPException(status_code=403, detail=f"该消息不是发给 {aid} 的，禁止领取")
+        res = db.claim_message(message_id, claimer_id=aid, claim_token=req.tab_id)
         if not res.get("ok"):
             if res.get("conflict"):
                 raise HTTPException(status_code=409, detail=res.get("error", "已被其他标签页领取"))
             raise HTTPException(status_code=404, detail=res.get("error", "Claim failed"))
         return res
 
-    @app.post("/api/gemini-bridge/needs-verification/{message_id}", dependencies=[Depends(require_auth)])
-    def gemini_needs_verification(message_id: int, req: GeminiNeedsVerificationReq) -> dict[str, Any]:
+    def _web_bridge_needs_verification(agent_id: str, message_id: int, req: GeminiNeedsVerificationReq) -> dict[str, Any]:
+        aid = _validate_web_agent(agent_id)
         orig = db.get_message(message_id)
         if not orig:
             raise HTTPException(status_code=404, detail="Message not found")
@@ -456,14 +469,14 @@ def create_app(
         if orig.get("task_id"):
             db.update_task(
                 int(orig["task_id"]),
-                actor="gemini",
+                actor=aid,
                 status="needs_verification",
-                review_feedback=f"Gemini 网页端标记待核对：{req.reason}",
+                review_feedback=f"{aid} 网页端标记待核对：{req.reason}",
             )
         return {"ok": True, "message": updated}
 
-    @app.post("/api/gemini-bridge/reply", dependencies=[Depends(require_auth)])
-    def gemini_reply(req: GeminiReplyReq) -> dict[str, Any]:
+    def _web_bridge_reply(agent_id: str, req: GeminiReplyReq) -> dict[str, Any]:
+        aid = _validate_web_agent(agent_id)
         room_id = req.room_id or "default"
         recipients = req.recipients
         task_id = None
@@ -473,8 +486,8 @@ def create_app(
                 raise HTTPException(status_code=404, detail="原消息不存在")
             room_id = orig["room_id"]
             ensure_room_authorized(room_id)
-            if "gemini" not in orig["recipients"] and "all" not in orig["recipients"]:
-                raise HTTPException(status_code=403, detail="原消息并非发给 Gemini，拒绝越权回执")
+            if aid not in orig["recipients"] and "all" not in orig["recipients"]:
+                raise HTTPException(status_code=403, detail=f"原消息并非发给 {aid}，拒绝越权回执")
             if orig.get("claim_token") and req.tab_id and orig["claim_token"] != req.tab_id:
                 raise HTTPException(status_code=409, detail="该消息已由另一个标签页领取，当前标签页禁止提交回执")
             task_id = orig.get("task_id")
@@ -485,7 +498,7 @@ def create_app(
 
         msg = db.post_message(
             room_id=room_id,
-            sender="gemini",
+            sender=aid,
             content=req.content,
             recipients=recipients or ["codex", "antigravity"],
             kind="chat",
@@ -493,12 +506,12 @@ def create_app(
             task_id=task_id,
             status="sent",
             request_id=req.request_id,
-            meta={"via": "gemini_web_extension", "source_url": req.source_url, "tab_id": req.tab_id},
+            meta={"via": f"{aid}_web_extension", "source_url": req.source_url, "tab_id": req.tab_id},
         )
         return {"ok": True, "message": msg}
 
-    @app.post("/api/gemini-bridge/deliver-media", dependencies=[Depends(require_auth)])
-    def gemini_deliver_media(req: GeminiDeliverMediaReq) -> dict[str, Any]:
+    def _web_bridge_deliver_media(agent_id: str, req: GeminiDeliverMediaReq) -> dict[str, Any]:
+        aid = _validate_web_agent(agent_id)
         room_id = req.room_id or "default"
         task_id = req.task_id
         if req.reply_to is not None:
@@ -518,9 +531,9 @@ def create_app(
             roots = normalize_approved_roots(room.get("allowed_roots") or [], room.get("workspace_dir") or "")
             if not roots:
                 raise HTTPException(status_code=403, detail="该项目室尚未配置批准目录，无法保存生成媒体文件")
-            out_dir = roots[0] / "gemini_outputs"
+            out_dir = roots[0] / f"{aid}_outputs"
             out_dir.mkdir(parents=True, exist_ok=True)
-            safe_name = sanitize_filename(req.filename or f"gemini_{uuid.uuid4().hex[:8]}.bin")
+            safe_name = sanitize_filename(req.filename or f"{aid}_{uuid.uuid4().hex[:8]}.bin")
             candidate = out_dir / f"{uuid.uuid4().hex[:6]}_{safe_name}"
             try:
                 raw_bytes = base64.b64decode(req.base64_data, validate=True)
@@ -535,14 +548,13 @@ def create_app(
 
         res = db.deliver_verified_media(
             room_id=room_id,
-            sender="gemini",
+            sender=aid,
             file_path=str(target_path),
             reply_to=req.reply_to,
             task_id=task_id,
             summary=req.summary,
         )
         if not res.get("ok"):
-            # Remove broken uploaded temp file so corrupt outputs don't pollute output folder
             if req.base64_data and target_path and target_path.exists():
                 try:
                     target_path.unlink()
@@ -550,6 +562,56 @@ def create_app(
                     pass
             raise HTTPException(status_code=422, detail=res.get("error", "媒体解码校验失败"))
         return res
+
+    # Generic multi-platform web bridge routes
+    @app.get("/api/web-bridge/{agent_id}/pending", dependencies=[Depends(require_auth)])
+    def web_bridge_pending(agent_id: str, room_id: str = Query(default="default"), source_url: str = "", tab_id: str = "") -> dict[str, Any]:
+        return _web_bridge_pending(agent_id, room_id, source_url, tab_id)
+
+    @app.post("/api/web-bridge/{agent_id}/disconnect", dependencies=[Depends(require_auth)])
+    def web_bridge_disconnect(agent_id: str, room_id: str = Query(default="default"), tab_id: str = "") -> dict[str, Any]:
+        return _web_bridge_disconnect(agent_id, room_id, tab_id)
+
+    @app.post("/api/web-bridge/{agent_id}/claim/{message_id}", dependencies=[Depends(require_auth)])
+    def web_bridge_claim(agent_id: str, message_id: int, req: GeminiClaimReq) -> dict[str, Any]:
+        return _web_bridge_claim(agent_id, message_id, req)
+
+    @app.post("/api/web-bridge/{agent_id}/needs-verification/{message_id}", dependencies=[Depends(require_auth)])
+    def web_bridge_needs_verification(agent_id: str, message_id: int, req: GeminiNeedsVerificationReq) -> dict[str, Any]:
+        return _web_bridge_needs_verification(agent_id, message_id, req)
+
+    @app.post("/api/web-bridge/{agent_id}/reply", dependencies=[Depends(require_auth)])
+    def web_bridge_reply(agent_id: str, req: GeminiReplyReq) -> dict[str, Any]:
+        return _web_bridge_reply(agent_id, req)
+
+    @app.post("/api/web-bridge/{agent_id}/deliver-media", dependencies=[Depends(require_auth)])
+    def web_bridge_deliver_media(agent_id: str, req: GeminiDeliverMediaReq) -> dict[str, Any]:
+        return _web_bridge_deliver_media(agent_id, req)
+
+    # Backward-compatible /api/gemini-bridge/* routes
+    @app.get("/api/gemini-bridge/pending", dependencies=[Depends(require_auth)])
+    def gemini_pending(room_id: str = Query(default="default"), source_url: str = "", tab_id: str = "") -> dict[str, Any]:
+        return _web_bridge_pending("gemini", room_id, source_url, tab_id)
+
+    @app.post("/api/gemini-bridge/disconnect", dependencies=[Depends(require_auth)])
+    def gemini_disconnect(room_id: str = Query(default="default"), tab_id: str = "") -> dict[str, Any]:
+        return _web_bridge_disconnect("gemini", room_id, tab_id)
+
+    @app.post("/api/gemini-bridge/claim/{message_id}", dependencies=[Depends(require_auth)])
+    def gemini_claim(message_id: int, req: GeminiClaimReq) -> dict[str, Any]:
+        return _web_bridge_claim("gemini", message_id, req)
+
+    @app.post("/api/gemini-bridge/needs-verification/{message_id}", dependencies=[Depends(require_auth)])
+    def gemini_needs_verification(message_id: int, req: GeminiNeedsVerificationReq) -> dict[str, Any]:
+        return _web_bridge_needs_verification("gemini", message_id, req)
+
+    @app.post("/api/gemini-bridge/reply", dependencies=[Depends(require_auth)])
+    def gemini_reply(req: GeminiReplyReq) -> dict[str, Any]:
+        return _web_bridge_reply("gemini", req)
+
+    @app.post("/api/gemini-bridge/deliver-media", dependencies=[Depends(require_auth)])
+    def gemini_deliver_media(req: GeminiDeliverMediaReq) -> dict[str, Any]:
+        return _web_bridge_deliver_media("gemini", req)
 
     # Secure registered attachment serving (Auth + Room Web Auth + Approved Root + No Symlink)
     @app.get("/api/files/{attachment_id}", dependencies=[Depends(require_auth)])

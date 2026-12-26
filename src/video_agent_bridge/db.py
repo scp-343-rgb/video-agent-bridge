@@ -27,7 +27,24 @@ from .security import guess_mime_type, validate_approved_file, verify_media_file
 DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = DEFAULT_PROJECT_ROOT / "data" / "bridge.db"
 
-DIRECTED_AGENTS = ("antigravity", "codex", "gemini", "claude", "cursor")
+DIRECTED_AGENTS = (
+    "antigravity",
+    "codex",
+    "gemini",
+    "claude",
+    "cursor",
+    # China AI Video / Image Generation platforms
+    "seedance",
+    "kling",
+    "hailuo",
+    "vidu",
+    # China LLMs / Reasoning models
+    "deepseek",
+    "qwen",
+    "doubao",
+    "kimi",
+    "glm",
+)
 VALID_AGENTS = (*DIRECTED_AGENTS, "user", "system")
 VALID_STAGES = ("planning", "prompts", "generation", "coding", "review", "archive", "general")
 VALID_TASK_STATUSES = ("todo", "in_progress", "review", "changes_requested", "needs_verification", "done")
@@ -41,6 +58,15 @@ DEFAULT_PROJECT_ROLES: dict[str, str] = {
     "gemini": "根据批准的提示词与指定素材生成图片或视频（人工确认）",
     "claude": "剧本打磨、代码重构、长文本分析与跨模块审查（Claude Code）",
     "cursor": "IDE 内快速编辑、前端/脚本开发与交互调试（Cursor）",
+    "seedance": "即梦 / Seedance / Seedream：按批准的提示词与首尾帧生成高清视频或图像（人工确认）",
+    "kling": "可灵 Kling：按批准的提示词与关键帧生成视频或图像（人工确认）",
+    "hailuo": "海螺 Hailuo（MiniMax）：按批准提示词生成 AI 视频片段（人工确认）",
+    "vidu": "Vidu：按参考主体与首尾帧生成一致性视频（人工确认）",
+    "deepseek": "DeepSeek（V3/R1）：深度剧本推理、分镜逻辑推演、中文提示词与脚本编写",
+    "qwen": "通义千问 Qwen：中文文案创作、多模态理解与工程脚本辅助",
+    "doubao": "豆包 Doubao：中文创意发散、配音旁白台词与火山引擎生态协同",
+    "kimi": "Kimi（Moonshot）：超长剧本/参考资料汇总与一致性核查",
+    "glm": "智谱 GLM：中文内容审校、结构化分镜整理与脚本开发",
     "user": "项目拥有者：保留工作范围、外发与生成额度的最终决定权",
 }
 
@@ -76,6 +102,34 @@ def normalize_agent_id(agent: str) -> str:
         "anthropic": "claude",
         "cursor": "cursor",
         "cursor-ide": "cursor",
+        "seedance": "seedance",
+        "seedream": "seedance",
+        "jimeng": "seedance",
+        "dreamina": "seedance",
+        "即梦": "seedance",
+        "kling": "kling",
+        "klingai": "kling",
+        "keling": "kling",
+        "可灵": "kling",
+        "hailuo": "hailuo",
+        "minimax": "hailuo",
+        "海螺": "hailuo",
+        "vidu": "vidu",
+        "deepseek": "deepseek",
+        "deepseek-r1": "deepseek",
+        "deepseek-v3": "deepseek",
+        "ds": "deepseek",
+        "qwen": "qwen",
+        "tongyi": "qwen",
+        "千问": "qwen",
+        "通义千问": "qwen",
+        "doubao": "doubao",
+        "豆包": "doubao",
+        "kimi": "kimi",
+        "moonshot": "kimi",
+        "glm": "glm",
+        "zhipu": "glm",
+        "智谱": "glm",
         "user": "user",
         "director": "user",
         "human": "user",
@@ -499,6 +553,15 @@ class BridgeDB:
             "gemini": ("Gemini 生成端", DEFAULT_PROJECT_ROLES["gemini"]),
             "claude": ("Claude Code", DEFAULT_PROJECT_ROLES["claude"]),
             "cursor": ("Cursor IDE", DEFAULT_PROJECT_ROLES["cursor"]),
+            "seedance": ("Seedance / 即梦", DEFAULT_PROJECT_ROLES["seedance"]),
+            "kling": ("可灵 Kling", DEFAULT_PROJECT_ROLES["kling"]),
+            "hailuo": ("海螺 Hailuo", DEFAULT_PROJECT_ROLES["hailuo"]),
+            "vidu": ("Vidu", DEFAULT_PROJECT_ROLES["vidu"]),
+            "deepseek": ("DeepSeek", DEFAULT_PROJECT_ROLES["deepseek"]),
+            "qwen": ("通义千问 Qwen", DEFAULT_PROJECT_ROLES["qwen"]),
+            "doubao": ("豆包 Doubao", DEFAULT_PROJECT_ROLES["doubao"]),
+            "kimi": ("Kimi", DEFAULT_PROJECT_ROLES["kimi"]),
+            "glm": ("智谱 GLM", DEFAULT_PROJECT_ROLES["glm"]),
             "user": ("项目拥有者 (你)", DEFAULT_PROJECT_ROLES["user"]),
         }
         d_name, d_role = defaults.get(aid, (aid.title(), ""))

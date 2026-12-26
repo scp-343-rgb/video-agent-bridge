@@ -11,8 +11,8 @@
     <div class="brand">
       <div class="logo-dot"></div>
       <div>
-        <div class="brand-title">Video Agent Bridge v0.3.0</div>
-        <div class="brand-sub">Codex × Antigravity × Claude Code × Cursor × Gemini 本地多智能体协作片场</div>
+        <div class="brand-title">Video Agent Bridge v0.4.0</div>
+        <div class="brand-sub">Codex · Antigravity · Claude · Cursor · Gemini · Seedance · 可灵 · DeepSeek · 千问</div>
       </div>
     </div>
 
@@ -59,11 +59,26 @@
         <div class="composer-row">
           <select id="msgTarget" title="发送给谁">
             <option value="all">@全员 (广播)</option>
-            <option value="codex">@Codex (总指挥)</option>
-            <option value="antigravity">@Antigravity (审片/测量/归档)</option>
-            <option value="claude">@Claude (Claude Code)</option>
-            <option value="cursor">@Cursor (Cursor IDE)</option>
-            <option value="gemini">@Gemini (网页人工确认生成)</option>
+            <optgroup label="桌面 / IDE 智能体">
+              <option value="codex">@Codex (总指挥)</option>
+              <option value="antigravity">@Antigravity (审片/测量/归档)</option>
+              <option value="claude">@Claude (Claude Code)</option>
+              <option value="cursor">@Cursor (Cursor IDE)</option>
+            </optgroup>
+            <optgroup label="生图 / 生视频端 (人工确认)">
+              <option value="gemini">@Gemini (网页/API)</option>
+              <option value="seedance">@Seedance / 即梦</option>
+              <option value="kling">@可灵 Kling</option>
+              <option value="hailuo">@海螺 Hailuo</option>
+              <option value="vidu">@Vidu</option>
+            </optgroup>
+            <optgroup label="国产大模型 (推理/剧本/脚本)">
+              <option value="deepseek">@DeepSeek (V3/R1)</option>
+              <option value="qwen">@通义千问 Qwen</option>
+              <option value="doubao">@豆包 Doubao</option>
+              <option value="kimi">@Kimi</option>
+              <option value="glm">@智谱 GLM</option>
+            </optgroup>
           </select>
           <select id="msgKind" title="消息类型">
             <option value="question">呼叫/提问 (进入 queued)</option>
@@ -116,11 +131,26 @@
       <div class="grid-2">
         <label>负责人
           <select id="inTaskAssignee">
-            <option value="codex">Codex (总指挥)</option>
-            <option value="antigravity">Antigravity (审片/测量/修复/归档)</option>
-            <option value="claude">Claude (Claude Code)</option>
-            <option value="cursor">Cursor (Cursor IDE)</option>
-            <option value="gemini">Gemini (图片/视频生成)</option>
+            <optgroup label="桌面 / IDE 智能体">
+              <option value="codex">Codex (总指挥)</option>
+              <option value="antigravity">Antigravity (审片/测量/修复/归档)</option>
+              <option value="claude">Claude (Claude Code)</option>
+              <option value="cursor">Cursor (Cursor IDE)</option>
+            </optgroup>
+            <optgroup label="生图 / 生视频端">
+              <option value="gemini">Gemini</option>
+              <option value="seedance">Seedance / 即梦</option>
+              <option value="kling">可灵 Kling</option>
+              <option value="hailuo">海螺 Hailuo</option>
+              <option value="vidu">Vidu</option>
+            </optgroup>
+            <optgroup label="国产大模型">
+              <option value="deepseek">DeepSeek</option>
+              <option value="qwen">通义千问 Qwen</option>
+              <option value="doubao">豆包 Doubao</option>
+              <option value="kimi">Kimi</option>
+              <option value="glm">智谱 GLM</option>
+            </optgroup>
             <option value="all">全员</option>
           </select>
         </label>

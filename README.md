@@ -20,7 +20,8 @@ Multi-agent AI video production usually splits across specialized tools that can
 | **Antigravity** | **Review & Production Engineer** — independent review, quantitative measurement, authorized editing/repair, local archiving, acceptance reports |
 | **Claude Code** | **Script & Refactoring Specialist** — long-context script polish, complex code refactoring, cross-module review |
 | **Cursor** | **IDE Builder** — fast in-editor implementation, UI/script iteration, interactive debugging |
-| **Gemini** | **Media Generator** — image/video generation from approved prompts and ordered reference/keyframe assets (human-confirmed by default) |
+| **Gemini / Seedance (即梦) / Kling (可灵) / Hailuo (海螺) / Vidu** | **Image & Video Generators** — generate stills or clips from approved prompts & ordered keyframes (human-confirmed via Web Companion or confirmed Volcengine Ark Seedance API) |
+| **DeepSeek / Qwen (通义千问) / Doubao (豆包) / Kimi / GLM** | **Chinese LLMs & Reasoning Models** — script reasoning, Chinese prompt refinement, long-context synthesis via Web Companion or confirmed OpenAI-compatible APIs |
 
 Instead of running brittle headless scrapers or cloud relays, **Video Agent Bridge** coordinates everything cleanly on your own machine:
 
@@ -114,7 +115,11 @@ pip install -e ".[video]"
   ```
 - **Manual JSON / Rule:** [`cursor-pack/cursor_mcp_snippet.json`](cursor-pack/cursor_mcp_snippet.json) & [`cursor-pack/video-agent-bridge.mdc`](cursor-pack/video-agent-bridge.mdc) (drop into `.cursor/rules/`).
 
-### 6. Optional: Start the Local Control Room & Load Gemini Web Extension
+### 6. Connect China AI Video & LLM Providers (Seedance / 可灵 / 海螺 / Vidu / DeepSeek / Qwen / Doubao / Kimi / GLM)
+- See [`china-models-pack/README.md`](china-models-pack/README.md) and [`china-models-pack/.env.example`](china-models-pack/.env.example).
+- Works both via the **Multi-AI Chrome/Edge Companion Extension** (auto-detects `jimeng.jianying.com`, `dreamina.capcut.com`, `klingai.com`, `hailuoai.com`, `vidu.cn`, `chat.deepseek.com`, `chat.qwen.ai`, `kimi.moonshot.cn`, `gemini.google.com`, `aistudio.google.com`) **and** via explicit confirmation-gated APIs (`ARK_API_KEY` for Seedance/Doubao, `DEEPSEEK_API_KEY`, `DASHSCOPE_API_KEY`, `MOONSHOT_API_KEY`, `ZHIPU_API_KEY`).
+
+### 7. Optional: Start the Local Control Room & Load Multi-AI Web Extension
 1. Start the authenticated local hub (`127.0.0.1:8765`):
    - **Windows:** double-click `start_hub.bat`
    - **macOS / Linux:** `bash scripts/start_hub.sh`

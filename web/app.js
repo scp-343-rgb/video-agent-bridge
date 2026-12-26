@@ -124,15 +124,18 @@ function renderRoomMeta() {
 }
 
 function renderPresence() {
-  const defaults = [
+  const core = [
     { agent_id: "codex", display_name: "Codex" },
     { agent_id: "antigravity", display_name: "Antigravity" },
-    { agent_id: "claude", display_name: "Claude" },
-    { agent_id: "cursor", display_name: "Cursor" },
     { agent_id: "gemini", display_name: "Gemini" },
   ];
   const byId = Object.fromEntries(state.agents.map((a) => [a.agent_id, a]));
-  $("presenceBar").innerHTML = defaults
+  const seen = new Set(core.map((c) => c.agent_id));
+  const extras = state.agents
+    .filter((a) => !seen.has(a.agent_id) && a.agent_id !== "user")
+    .map((a) => ({ agent_id: a.agent_id, display_name: a.display_name || a.agent_id }));
+  const items = [...core, ...extras];
+  $("presenceBar").innerHTML = items
     .map((d) => {
       const a = byId[d.agent_id];
       const eff = a?.effective_state || "offline";

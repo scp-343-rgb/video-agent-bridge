@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Video Agent Bridge · Gemini Web Companion",
-  "version": "0.3.0",
-  "description": "Human-in-the-loop local bridge connecting Gemini Web / AI Studio with your local Video Agent Bridge MCP hub (127.0.0.1 only, zero cloud telemetry).",
+  "name": "Video Agent Bridge · Multi-AI Web Companion",
+  "version": "0.4.0",
+  "description": "Human-in-the-loop local bridge connecting Gemini, Seedance/即梦, Kling/可灵, Hailuo/海螺, Vidu, DeepSeek, Qwen, and Kimi web tabs with your local Video Agent Bridge MCP hub (127.0.0.1 only, zero cloud telemetry).",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -13,7 +13,18 @@
     "http://127.0.0.1/*",
     "http://localhost/*",
     "https://gemini.google.com/*",
-    "https://aistudio.google.com/*"
+    "https://aistudio.google.com/*",
+    "https://jimeng.jianying.com/*",
+    "https://dreamina.capcut.com/*",
+    "https://app.klingai.com/*",
+    "https://klingai.com/*",
+    "https://hailuoai.com/*",
+    "https://hailuoai.video/*",
+    "https://www.vidu.cn/*",
+    "https://www.vidu.com/*",
+    "https://chat.deepseek.com/*",
+    "https://chat.qwen.ai/*",
+    "https://kimi.moonshot.cn/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -31,7 +42,18 @@
     {
       "matches": [
         "https://gemini.google.com/*",
-        "https://aistudio.google.com/*"
+        "https://aistudio.google.com/*",
+        "https://jimeng.jianying.com/*",
+        "https://dreamina.capcut.com/*",
+        "https://app.klingai.com/*",
+        "https://klingai.com/*",
+        "https://hailuoai.com/*",
+        "https://hailuoai.video/*",
+        "https://www.vidu.cn/*",
+        "https://www.vidu.com/*",
+        "https://chat.deepseek.com/*",
+        "https://chat.qwen.ai/*",
+        "https://kimi.moonshot.cn/*"
       ],
       "js": ["content.js"],
       "css": ["panel.css"],

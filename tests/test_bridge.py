@@ -633,6 +633,90 @@ def test_06_claude_and_cursor_multi_agent_collaboration(tmp: Path) -> None:
         cursor.close()
 
 
+def test_07_china_video_and_llm_agents(tmp: Path) -> None:
+    """Verify China video/image platforms (Seedance/即梦, Kling, Hailuo, Vidu) and LLMs
+    (DeepSeek, Qwen, Doubao, Kimi, GLM): alias normalization, confirmation-gated APIs,
+    and generalized /api/web-bridge/{agent_id}/* endpoints.
+    """
+    db_path = tmp / "china_models.db"
+    approved_dir = tmp / "approved_cn"
+    approved_dir.mkdir()
+    frame_png = approved_dir / "first_frame.png"
+    Image.new("RGB", (128, 72), color=(20, 180, 140)).save(frame_png, format="PNG")
+
+    codex = StdioMCPClient("codex", db_path)
+    try:
+        codex.request("initialize")
+        codex.call_tool(
+            "bridge_create_room",
+            {"room_id": "cn-studio", "workspace_dir": str(approved_dir), "allowed_roots": [str(approved_dir)]},
+        )
+
+        # 1) External confirmation gate for DeepSeek API & Seedance Volcengine Ark API
+        ds_prev = codex.call_tool(
+            "bridge_ask_agent",
+            {"room_id": "cn-studio", "to": "deepseek", "message": "推演三幕分镜节奏", "mode": "api"},
+        )
+        assert ds_prev["status"] == "confirmation_required"
+        assert "DeepSeek API" in ds_prev["target_service"]
+
+        sd_prev = codex.call_tool(
+            "bridge_ask_agent",
+            {
+                "room_id": "cn-studio",
+                "to": "seedance",
+                "message": "雨夜赛博镜头 5s",
+                "attachments": [{"path": str(frame_png), "slot": "first_frame", "order": 0}],
+                "mode": "api",
+            },
+        )
+        assert sd_prev["status"] == "confirmation_required"
+        assert "Seedance" in sd_prev["target_service"]
+        assert len(sd_prev["files_to_send"]) == 1
+
+        # 2) Dispatch queued task to Seedance (via room mode) and handle via generic /api/web-bridge/seedance/*
+        t_sd = codex.call_tool(
+            "bridge_create_task",
+            {
+                "room_id": "cn-studio",
+                "title": "即梦 Seedance 生成测试镜",
+                "assignee": "seedance",
+                "stage": "generation",
+                "attachments": [{"path": str(frame_png), "slot": "first_frame", "order": 0}],
+                "request_id": "cn-sd-01",
+                "notify": True,
+            },
+        )
+        assert t_sd["notification_message"]["status"] == "queued"
+        mid = t_sd["notification_message"]["id"]
+        tid = t_sd["task"]["id"]
+    finally:
+        codex.close()
+
+    token = "china-bridge-token-0123456789abcdef"
+    app = create_app(db_path, auth_token=token)
+    client = TestClient(app)
+    hdr = {"Authorization": f"Bearer {token}"}
+
+    # Pending, single-tab claim, conflict on rival tab, verified media delivery, and disconnect
+    p = client.get("/api/web-bridge/seedance/pending?room_id=cn-studio&tab_id=jimeng-1", headers=hdr)
+    assert p.status_code == 200 and len(p.json()["pending"]) == 1
+    assert client.post(f"/api/web-bridge/seedance/claim/{mid}", headers=hdr, json={"tab_id": "jimeng-1"}).status_code == 200
+    assert client.post(f"/api/web-bridge/seedance/claim/{mid}", headers=hdr, json={"tab_id": "jimeng-2"}).status_code == 409
+
+    deliv = client.post(
+        "/api/web-bridge/seedance/deliver-media",
+        headers=hdr,
+        json={"room_id": "cn-studio", "reply_to": mid, "task_id": tid, "tab_id": "jimeng-1", "file_path": str(frame_png)},
+    )
+    assert deliv.status_code == 200 and deliv.json()["verification"]["decodable"] is True
+
+    disc = client.post("/api/web-bridge/seedance/disconnect?room_id=cn-studio&tab_id=jimeng-1", headers=hdr)
+    assert disc.status_code == 200
+    assert app.state.db.get_agent_presence("seedance")["effective_state"] == "offline"
+    print("[PASS] test_07_china_video_and_llm_agents")
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
@@ -642,6 +726,7 @@ def main() -> None:
         test_04_http_auth_single_tab_claim_and_verified_media_delivery(tmp)
         test_05_v021_out_of_order_claim_guards_and_multi_round_rework(tmp)
         test_06_claude_and_cursor_multi_agent_collaboration(tmp)
+        test_07_china_video_and_llm_agents(tmp)
     print("ALL ACCEPTANCE TESTS PASSED!")
 
 
