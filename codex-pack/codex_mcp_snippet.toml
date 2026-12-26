@@ -1,0 +1,12 @@
+# Append this block to ~/.codex/config.toml (replace paths with your local clone location),
+# OR run `codex-pack/install_codex.ps1` (Windows) to auto-detect paths, back up config.toml, and install.
+# Defaults to --no-auto-hub (strictly local SQLite communication; no automatic web server).
+
+[mcp_servers.video_agent_bridge]
+command = "python"
+args = ["/path/to/video-agent-bridge/src/video_agent_bridge/mcp_server.py", "--agent", "codex", "--no-auto-hub"]
+
+[mcp_servers.video_agent_bridge.env]
+PYTHONUTF8 = "1"
+VIDEO_BRIDGE_DB = "/path/to/video-agent-bridge/data/bridge.db"
+VIDEO_BRIDGE_PORT = "8765"

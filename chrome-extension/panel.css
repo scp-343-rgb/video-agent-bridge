@@ -1,0 +1,162 @@
+#vab-dock {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  width: 340px;
+  max-height: calc(100vh - 104px);
+  z-index: 999999;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #e6edf7;
+  background: rgba(16, 21, 32, 0.96);
+  border: 1px solid #2b3852;
+  border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+#vab-dock.vab-collapsed {
+  width: auto;
+  max-height: none;
+}
+
+#vab-dock.vab-collapsed .vab-body {
+  display: none;
+}
+
+.vab-header {
+  padding: 10px 12px;
+  background: #151c2c;
+  border-bottom: 1px solid #253046;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: default;
+}
+
+.vab-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vab-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+}
+.vab-dot.online {
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+
+.vab-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.vab-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.vab-select, .vab-textarea {
+  background: #0f141e;
+  color: #e6edf7;
+  border: 1px solid #2b3852;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  width: 100%;
+}
+
+.vab-btn {
+  background: #1e293b;
+  color: #e6edf7;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.vab-btn:hover { border-color: #818cf8; }
+.vab-btn-primary {
+  background: #6366f1;
+  border-color: #6366f1;
+  color: #fff;
+  font-weight: 600;
+}
+.vab-btn-primary:hover { background: #818cf8; }
+
+.vab-section-title {
+  font-size: 11px;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.vab-card {
+  background: #182032;
+  border: 1px solid #2b3852;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vab-card.pending {
+  border-color: #c084fc;
+}
+
+.vab-card-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.vab-card-text {
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.vab-card-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.vab-status-bar {
+  font-size: 11px;
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.vab-badge {
+  background: #c084fc;
+  color: #0b0e14;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+}

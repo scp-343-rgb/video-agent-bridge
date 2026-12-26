@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body {
+      width: 300px; margin: 0; padding: 14px;
+      background: #0f141e; color: #e6edf7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 12.5px;
+    }
+    h3 { margin: 0 0 10px; font-size: 14px; }
+    label { display: block; margin-bottom: 10px; color: #94a3b8; }
+    input {
+      width: 100%; box-sizing: border-box; margin-top: 4px;
+      background: #182032; color: #e6edf7; border: 1px solid #2b3852;
+      border-radius: 7px; padding: 6px 8px; font-size: 12px;
+    }
+    .row { display: flex; gap: 8px; }
+    button {
+      flex: 1; padding: 7px 10px; border-radius: 8px; cursor: pointer;
+      border: 1px solid #334155; background: #1e293b; color: #e6edf7; font-size: 12px;
+    }
+    button.primary { background: #6366f1; border-color: #6366f1; font-weight: 600; }
+    #msg { margin-top: 8px; font-size: 11.5px; color: #86efac; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <h3>🎬 Video Agent Bridge v0.2</h3>
+  <label>
+    本地中枢地址
+    <input id="hubUrl" value="http://127.0.0.1:8765" />
+  </label>
+  <label>
+    本地鉴权令牌（见 data/.hub_token）
+    <input id="hubToken" type="password" placeholder="粘贴 .hub_token 内容" />
+  </label>
+  <label>
+    授权项目室 ID
+    <input id="roomId" value="default" />
+  </label>
+  <div class="row">
+    <button id="btnSave" class="primary">保存设置</button>
+    <button id="btnOpen">打开控制台</button>
+  </div>
+  <div id="msg"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

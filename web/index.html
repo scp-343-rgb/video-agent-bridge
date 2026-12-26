@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Agent Bridge · AI 视频多智能体协作控制台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div>
+        <div class="brand-title">Video Agent Bridge v0.2.1</div>
+        <div class="brand-sub">Codex(总指挥) × Antigravity(审片/测量/修复/归档) × Gemini(按批准提示词生成)</div>
+      </div>
+    </div>
+
+    <div class="room-controls">
+      <label for="roomSelect">项目室</label>
+      <select id="roomSelect"></select>
+      <button id="btnNewRoom" class="btn btn-secondary">+ 新建项目</button>
+      <button id="btnSetToken" class="btn btn-ghost" title="配置本地 Hub 鉴权令牌">🔑 令牌</button>
+    </div>
+
+    <div class="presence-bar" id="presenceBar"></div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left: Tasks & Pipeline -->
+    <section class="panel panel-tasks">
+      <div class="panel-header">
+        <h2>🎬 制作任务板</h2>
+        <button id="btnNewTask" class="btn btn-small">+ 新任务</button>
+      </div>
+      <div class="filter-tabs" id="taskFilters">
+        <button class="chip active" data-filter="all">全部</button>
+        <button class="chip" data-filter="planning">方案/提示词</button>
+        <button class="chip" data-filter="generation">Gemini生成</button>
+        <button class="chip" data-filter="review">审片测量</button>
+        <button class="chip" data-filter="archive">修复归档</button>
+      </div>
+      <div class="task-list" id="taskList"></div>
+    </section>
+
+    <!-- Center: Live Group Chat -->
+    <section class="panel panel-chat">
+      <div class="panel-header">
+        <h2>💬 多智能体群聊总线</h2>
+        <div class="header-actions">
+          <span class="sse-badge" id="sseBadge">未鉴权</span>
+          <button id="btnCopyCodexPrompt" class="btn btn-small btn-ghost">复制 Codex 唤醒词</button>
+        </div>
+      </div>
+
+      <div class="chat-feed" id="chatFeed"></div>
+
+      <form class="composer" id="chatForm">
+        <div class="composer-row">
+          <select id="msgTarget" title="发送给谁">
+            <option value="all">@全员 (广播)</option>
+            <option value="codex">@Codex (总指挥)</option>
+            <option value="antigravity">@Antigravity (审片/测量/归档)</option>
+            <option value="gemini">@Gemini (网页人工确认生成)</option>
+          </select>
+          <select id="msgKind" title="消息类型">
+            <option value="question">呼叫/提问 (进入 queued)</option>
+            <option value="handoff">交接产物 (进入 queued)</option>
+            <option value="review">发起审片 (进入 queued)</option>
+            <option value="chat">普通讨论</option>
+          </select>
+          <div class="security-note">🔒 网页端不接受任意本地路径（附件由本机智能体在批准目录内注册）</div>
+        </div>
+        <div class="composer-main">
+          <textarea id="msgInput" rows="2" placeholder="以项目拥有者身份发言... (Ctrl+Enter 发送)"></textarea>
+          <button type="submit" class="btn btn-primary">发送</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Right: Shared Blackboard / Artifacts -->
+    <section class="panel panel-artifacts">
+      <div class="panel-header">
+        <h2>📋 共享黑板文档</h2>
+        <button id="btnNewArtifact" class="btn btn-small">+ 新文档</button>
+      </div>
+      <div class="room-meta-bar" id="roomMetaBar"></div>
+      <div class="artifact-tabs" id="artifactTabs"></div>
+      <div class="artifact-viewer" id="artifactViewer">
+        <div class="empty-state">暂无共享文档。</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modals -->
+  <dialog id="modalRoom" class="modal">
+    <form method="dialog" id="formRoom">
+      <h3>新建 AI 视频协作项目室</h3>
+      <label>房间 ID（英文短横线）<input id="inRoomId" required placeholder="例如 test-sandbox-01" /></label>
+      <label>项目名称<input id="inRoomName" required placeholder="例如 测试协作室" /></label>
+      <label>批准文件白名单目录（多个用分号 ; 分隔）<input id="inRoomDir" placeholder="例如 /path/to/your-video-project" /></label>
+      <label>项目说明<textarea id="inRoomDesc" rows="2"></textarea></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('modalRoom').close()">取消</button>
+        <button type="submit" class="btn btn-primary">创建</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="modalTask" class="modal">
+    <form method="dialog" id="formTask">
+      <h3>新建视频制作任务</h3>
+      <label>任务标题<input id="inTaskTitle" required /></label>
+      <div class="grid-2">
+        <label>负责人
+          <select id="inTaskAssignee">
+            <option value="codex">Codex (总指挥)</option>
+            <option value="antigravity">Antigravity (审片/测量/修复/归档)</option>
+            <option value="gemini">Gemini (图片/视频生成)</option>
+            <option value="all">全员</option>
+          </select>
+        </label>
+        <label>制作阶段
+          <select id="inTaskStage">
+            <option value="planning">镜头方案/提示词</option>
+            <option value="generation">Gemini 生成</option>
+            <option value="review">独立审片/量化测量</option>
+            <option value="archive">授权修复/D盘归档</option>
+          </select>
+        </label>
+      </div>
+      <label>镜头编号（可选）<input id="inTaskShot" placeholder="例如 TEST-01" /></label>
+      <label>详细要求与验收标准<textarea id="inTaskDesc" rows="3"></textarea></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('modalTask').close()">取消</button>
+        <button type="submit" class="btn btn-primary">创建任务并同步通知</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="modalArtifact" class="modal">
+    <form method="dialog" id="formArtifact">
+      <h3>新增 / 更新共享黑板文档</h3>
+      <div class="grid-2">
+        <label>文档键 (key)
+          <input id="inArtKey" required list="artKeyPresets" placeholder="review_notes" />
+          <datalist id="artKeyPresets">
+            <option value="brief">项目大纲</option>
+            <option value="storyboard">镜头方案与分镜</option>
+            <option value="prompt_pack">批准提示词包</option>
+            <option value="review_notes">独立审片与量化报告</option>
+            <option value="archive_manifest">D盘归档清单</option>
+          </datalist>
+        </label>
+        <label>标题<input id="inArtTitle" required /></label>
+      </div>
+      <label>内容（Markdown / JSON）<textarea id="inArtContent" rows="10" required></textarea></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('modalArtifact').close()">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

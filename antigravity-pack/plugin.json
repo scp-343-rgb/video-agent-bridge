@@ -1,0 +1,12 @@
+{
+  "name": "video-agent-bridge",
+  "displayName": "Video Agent Bridge",
+  "version": "0.2.1",
+  "description": "Local-first multi-agent collaboration bridge connecting Codex (Chief Commander), Antigravity (Independent Review, Quantitative Measurement, Authorized Repair & D-drive Archiving), and Gemini (Manual-Confirmed Media Generation) via SQLite WAL MCP with persistent cursors, atomic task claiming, approved-root path sandboxing, and verified media delivery.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "检查 Video Agent Bridge 连接状态、未确认消息积压与当前待办任务",
+    "在独立测试室中同步审片报告路径与量化测量结论并向 Codex 总指挥提交回执",
+    "查看项目室的共享黑板文档与各智能体监听状态"
+  ]
+}
