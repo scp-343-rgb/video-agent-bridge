@@ -9,6 +9,7 @@
     hubUrl: "http://127.0.0.1:8765",
     hubToken: "",
     roomId: "default",
+    enabled: true,
     connected: false,
     busy: false,
     collapsed: false,
@@ -400,11 +401,12 @@
     dock.innerHTML = `
       <div class="vab-header">
         <div class="vab-title">
-          <span class="vab-dot ${state.connected ? "online" : ""}"></span>
+          <span class="vab-dot ${state.enabled && state.connected ? "online" : ""}"></span>
           <span>Gemini 生成桥 (${TAB_ID})</span>
-          ${pendingCount ? `<span class="vab-badge">${pendingCount}</span>` : ""}
+          ${state.enabled && pendingCount ? `<span class="vab-badge">${pendingCount}</span>` : ""}
         </div>
         <div style="display:flex;gap:5px;">
+          <button class="vab-btn ${state.enabled ? "" : "vab-btn-primary"}" id="vab-power" title="一键断开或恢复与本地中枢的联通">${state.enabled ? "断开联通" : "恢复联通"}</button>
           <button class="vab-btn" id="vab-toggle">${state.collapsed ? "展开" : "收起"}</button>
         </div>
       </div>
@@ -474,6 +476,27 @@
       </div>
     `;
 
+    dock.querySelector("#vab-power")?.addEventListener("click", async () => {
+      state.enabled = !state.enabled;
+      chrome.storage.local.set({ bridgeEnabled: state.enabled });
+      if (!state.enabled) {
+        state.connected = false;
+        state.pending = [];
+        state.activeRequest = null;
+        state.statusText = "已手动断开联通（已停止所有轮询，点击右上角「恢复联通」可重新连接）。";
+        if (state.hubToken) {
+          await hubApi(
+            `/api/gemini-bridge/disconnect?room_id=${encodeURIComponent(state.roomId)}&tab_id=${encodeURIComponent(TAB_ID)}`,
+            "POST"
+          );
+        }
+        renderPanel();
+      } else {
+        state.statusText = "正在重新连接本地多智能体中枢...";
+        renderPanel();
+        pollHub();
+      }
+    });
     dock.querySelector("#vab-toggle")?.addEventListener("click", () => {
       state.collapsed = !state.collapsed;
       renderPanel();
@@ -502,6 +525,10 @@
   }
 
   async function pollHub() {
+    if (!state.enabled) {
+      state.connected = false;
+      return;
+    }
     if (!state.hubToken) {
       state.connected = false;
       state.statusText = "请点击浏览器扩展图标，填入本地 data/.hub_token 鉴权令牌后再连接。";
@@ -529,12 +556,31 @@
     renderPanel();
   }
 
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+    if (changes.bridgeEnabled) {
+      state.enabled = Boolean(changes.bridgeEnabled.newValue);
+      if (!state.enabled) {
+        state.connected = false;
+        state.pending = [];
+        state.statusText = "已手动断开联通（已停止所有轮询）。";
+      } else {
+        pollHub();
+      }
+      renderPanel();
+    }
+  });
+
   chrome.storage.local.get(
-    { hubUrl: "http://127.0.0.1:8765", hubToken: "", roomId: "default" },
+    { hubUrl: "http://127.0.0.1:8765", hubToken: "", roomId: "default", bridgeEnabled: true },
     (cfg) => {
       state.hubUrl = cfg.hubUrl || "http://127.0.0.1:8765";
       state.hubToken = cfg.hubToken || "";
       state.roomId = cfg.roomId || "default";
+      state.enabled = cfg.bridgeEnabled !== false;
+      if (!state.enabled) {
+        state.statusText = "当前处于断开联通状态（点击右上角「恢复联通」即可重连）。";
+      }
       renderPanel();
       pollHub();
       setInterval(pollHub, 3000);

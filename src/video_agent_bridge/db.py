@@ -540,8 +540,8 @@ class BridgeDB:
             dt = datetime.fromisoformat(d["last_seen_at"])
             age = (datetime.now(timezone.utc) - dt).total_seconds()
             d["seconds_since_seen"] = round(max(0.0, age), 1)
-            d["is_live"] = age < 90
-            d["is_listening"] = bool(age < 25 and d.get("listener_state") == "listening")
+            d["is_live"] = bool(age < 90 and d.get("status") != "offline" and d.get("listener_state") != "offline")
+            d["is_listening"] = bool(age < 25 and d.get("listener_state") == "listening" and d.get("status") != "offline")
             if not d["is_live"]:
                 d["effective_state"] = "offline"
             elif d["is_listening"]:

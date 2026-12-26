@@ -412,6 +412,21 @@ def create_app(
         ]
         return {"ok": True, "pending": pending, "rooms": rooms}
 
+    @app.post("/api/gemini-bridge/disconnect", dependencies=[Depends(require_auth)])
+    def gemini_disconnect(room_id: str = Query(default="default"), tab_id: str = "") -> dict[str, Any]:
+        ensure_room_authorized(room_id)
+        agent = db.heartbeat_agent(
+            "gemini",
+            display_name="Gemini 生成端 (网页)",
+            transport="chrome-extension",
+            status="offline",
+            listener_state="offline",
+            listener_room_id="",
+            active_room_id=room_id,
+            meta={"disconnected_by_user": True, "tab_id": tab_id},
+        )
+        return {"ok": True, "agent": agent}
+
     @app.post("/api/gemini-bridge/claim/{message_id}", dependencies=[Depends(require_auth)])
     def gemini_claim(message_id: int, req: GeminiClaimReq) -> dict[str, Any]:
         orig = db.get_message(message_id)
