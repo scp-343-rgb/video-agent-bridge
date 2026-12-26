@@ -593,6 +593,46 @@ def test_05_v021_out_of_order_claim_guards_and_multi_round_rework(tmp: Path) -> 
         agy.close()
 
 
+def test_06_claude_and_cursor_multi_agent_collaboration(tmp: Path) -> None:
+    """Verify Claude Code (`--agent claude`) and Cursor (`--agent cursor`) work as first-class agents."""
+    db_path = tmp / "claude_cursor.db"
+    claude = StdioMCPClient("claude", db_path)
+    cursor = StdioMCPClient("cursor", db_path)
+    try:
+        assert claude.request("initialize")["result"]["serverInfo"]["name"] == "video-agent-bridge (claude)"
+        assert cursor.request("initialize")["result"]["serverInfo"]["name"] == "video-agent-bridge (cursor)"
+
+        claude.call_tool("bridge_create_room", {"room_id": "ide-collab", "web_enabled": False})
+        t_res = claude.call_tool(
+            "bridge_create_task",
+            {
+                "room_id": "ide-collab",
+                "title": "Build subtitle overlay UI",
+                "assignee": "cursor",
+                "stage": "coding",
+                "request_id": "claude-to-cursor-1",
+                "notify": True,
+            },
+        )
+        assert t_res["notification_message"]["status"] == "queued"
+        tid = t_res["task"]["id"]
+        mid = t_res["notification_message"]["id"]
+
+        w = cursor.call_tool("bridge_wait_for_messages", {"room_id": "ide-collab", "timeout_seconds": 2})
+        assert [m["id"] for m in w["messages"]] == [mid]
+        assert cursor.call_tool("bridge_claim_task", {"task_id": tid})["ok"] is True
+        cursor.call_tool("bridge_update_task", {"task_id": tid, "status": "review", "result_summary": "UI ready"})
+        rep = cursor.call_tool("bridge_reply", {"message_id": mid, "content": "Subtitle UI done", "request_id": "cursor-rep-1"})
+        assert rep["ok"] is True
+
+        replies = claude.call_tool("bridge_get_replies", {"message_id": mid})
+        assert replies["reply_count"] == 1 and replies["replies"][0]["sender"] == "cursor"
+        print("[PASS] test_06_claude_and_cursor_multi_agent_collaboration")
+    finally:
+        claude.close()
+        cursor.close()
+
+
 def main() -> None:
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
@@ -601,6 +641,7 @@ def main() -> None:
         test_03_sql_recipient_pagination_and_security_boundaries(tmp)
         test_04_http_auth_single_tab_claim_and_verified_media_delivery(tmp)
         test_05_v021_out_of_order_claim_guards_and_multi_round_rework(tmp)
+        test_06_claude_and_cursor_multi_agent_collaboration(tmp)
     print("ALL ACCEPTANCE TESTS PASSED!")
 
 

@@ -18,6 +18,8 @@ Multi-agent AI video production usually splits across specialized tools that can
 | :--- | :--- |
 | **Codex** | **Chief Commander** — shot planning, prompt authoring, task dispatching, rework & final approval |
 | **Antigravity** | **Review & Production Engineer** — independent review, quantitative measurement, authorized editing/repair, local archiving, acceptance reports |
+| **Claude Code** | **Script & Refactoring Specialist** — long-context script polish, complex code refactoring, cross-module review |
+| **Cursor** | **IDE Builder** — fast in-editor implementation, UI/script iteration, interactive debugging |
 | **Gemini** | **Media Generator** — image/video generation from approved prompts and ordered reference/keyframe assets (human-confirmed by default) |
 
 Instead of running brittle headless scrapers or cloud relays, **Video Agent Bridge** coordinates everything cleanly on your own machine:
@@ -90,9 +92,29 @@ pip install -e ".[video]"
   ```
 - **Manual TOML (`~/.codex/config.toml`):** see [`codex-pack/codex_mcp_snippet.toml`](codex-pack/codex_mcp_snippet.toml).
 
-*(Standard Stdio MCP works identically with Claude Code or Cursor—point your client's MCP config at `src/video_agent_bridge/mcp_server.py --agent <name> --no-auto-hub`.)*
+### 4. Connect Claude Code (CLI / Desktop)
+- **Windows (PowerShell — backs up `~/.claude.json` automatically):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File ".\claude-pack\install_claude.ps1"
+  ```
+- **macOS / Linux:**
+  ```bash
+  bash ./claude-pack/install_claude.sh
+  ```
+- **Manual JSON / Guide:** [`claude-pack/claude_mcp_snippet.json`](claude-pack/claude_mcp_snippet.json) & [`claude-pack/CLAUDE.md`](claude-pack/CLAUDE.md).
 
-### 4. Optional: Start the Local Control Room & Load Gemini Web Extension
+### 5. Connect Cursor IDE
+- **Windows (PowerShell — backs up `~/.cursor/mcp.json` automatically):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File ".\cursor-pack\install_cursor.ps1"
+  ```
+- **macOS / Linux:**
+  ```bash
+  bash ./cursor-pack/install_cursor.sh
+  ```
+- **Manual JSON / Rule:** [`cursor-pack/cursor_mcp_snippet.json`](cursor-pack/cursor_mcp_snippet.json) & [`cursor-pack/video-agent-bridge.mdc`](cursor-pack/video-agent-bridge.mdc) (drop into `.cursor/rules/`).
+
+### 6. Optional: Start the Local Control Room & Load Gemini Web Extension
 1. Start the authenticated local hub (`127.0.0.1:8765`):
    - **Windows:** double-click `start_hub.bat`
    - **macOS / Linux:** `bash scripts/start_hub.sh`

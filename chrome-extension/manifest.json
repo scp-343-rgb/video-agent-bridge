@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Video Agent Bridge · Gemini Web Companion",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Human-in-the-loop local bridge connecting Gemini Web / AI Studio with your local Video Agent Bridge MCP hub (127.0.0.1 only, zero cloud telemetry).",
   "icons": {
     "16": "icons/icon16.png",

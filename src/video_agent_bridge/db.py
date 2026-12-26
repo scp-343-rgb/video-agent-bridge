@@ -27,7 +27,8 @@ from .security import guess_mime_type, validate_approved_file, verify_media_file
 DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = DEFAULT_PROJECT_ROOT / "data" / "bridge.db"
 
-VALID_AGENTS = ("antigravity", "codex", "gemini", "user", "system")
+DIRECTED_AGENTS = ("antigravity", "codex", "gemini", "claude", "cursor")
+VALID_AGENTS = (*DIRECTED_AGENTS, "user", "system")
 VALID_STAGES = ("planning", "prompts", "generation", "coding", "review", "archive", "general")
 VALID_TASK_STATUSES = ("todo", "in_progress", "review", "changes_requested", "needs_verification", "done")
 ACTIONABLE_KINDS = ("question", "review", "handoff", "task_assign")
@@ -38,6 +39,8 @@ DEFAULT_PROJECT_ROLES: dict[str, str] = {
     "codex": "总指挥：决定镜头方案、写提示词、派发任务、决定返工和定稿",
     "antigravity": "独立审片、量化测量、按授权剪辑或修复、D 盘归档、提交验收报告",
     "gemini": "根据批准的提示词与指定素材生成图片或视频（人工确认）",
+    "claude": "剧本打磨、代码重构、长文本分析与跨模块审查（Claude Code）",
+    "cursor": "IDE 内快速编辑、前端/脚本开发与交互调试（Cursor）",
     "user": "项目拥有者：保留工作范围、外发与生成额度的最终决定权",
 }
 
@@ -67,6 +70,12 @@ def normalize_agent_id(agent: str) -> str:
         "gemini": "gemini",
         "gemini-web": "gemini",
         "gemini-api": "gemini",
+        "claude": "claude",
+        "claude-code": "claude",
+        "claudecode": "claude",
+        "anthropic": "claude",
+        "cursor": "cursor",
+        "cursor-ide": "cursor",
         "user": "user",
         "director": "user",
         "human": "user",
@@ -488,6 +497,8 @@ class BridgeDB:
             "codex": ("Codex 总指挥", DEFAULT_PROJECT_ROLES["codex"]),
             "antigravity": ("Antigravity 审片/归档", DEFAULT_PROJECT_ROLES["antigravity"]),
             "gemini": ("Gemini 生成端", DEFAULT_PROJECT_ROLES["gemini"]),
+            "claude": ("Claude Code", DEFAULT_PROJECT_ROLES["claude"]),
+            "cursor": ("Cursor IDE", DEFAULT_PROJECT_ROLES["cursor"]),
             "user": ("项目拥有者 (你)", DEFAULT_PROJECT_ROLES["user"]),
         }
         d_name, d_role = defaults.get(aid, (aid.title(), ""))
@@ -900,7 +911,7 @@ class BridgeDB:
             return requested_status
         if reply_to is not None:
             return "sent"
-        has_directed_agent = any(r in ("codex", "antigravity", "gemini") for r in recipients)
+        has_directed_agent = any(r in DIRECTED_AGENTS for r in recipients)
         if has_directed_agent and kind in ACTIONABLE_KINDS:
             return "queued"
         return "sent"
@@ -1468,7 +1479,7 @@ class BridgeDB:
             notif_msg: dict[str, Any] | None = None
             if notify:
                 recips = [norm_assignee] if norm_assignee != "all" else ["all"]
-                msg_status = "queued" if norm_assignee in ("codex", "antigravity", "gemini") else "sent"
+                msg_status = "queued" if norm_assignee in DIRECTED_AGENTS else "sent"
                 msg_req_id = f"task_assign:{clean_req_id}" if clean_req_id else None
                 shot_txt = f" [{shot_ref}]" if shot_ref else ""
                 body = f"【任务派发 #{task_id}{shot_txt}】{title.strip()}\n阶段：{norm_stage}\n说明：{description or '（无补充说明）'}"
@@ -1823,7 +1834,7 @@ class BridgeDB:
             if rework:
                 if notify_on_rework:
                     recips = [new_assignee] if new_assignee != "all" else ["all"]
-                    msg_status = "queued" if new_assignee in ("codex", "antigravity", "gemini") else "sent"
+                    msg_status = "queued" if new_assignee in DIRECTED_AGENTS else "sent"
                     shot_txt = f" [{existing['shot_ref']}]" if existing["shot_ref"] else ""
                     body = (
                         f"【返工通知 #{task_id} · 第 {rework_round} 轮{shot_txt}】{existing['title']}\n"

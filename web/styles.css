@@ -162,6 +162,8 @@ select:focus, input:focus, textarea:focus { border-color: var(--accent); }
 .sender-antigravity { background: rgba(56,189,248,0.18); color: var(--antigravity); }
 .sender-codex { background: rgba(52,211,153,0.18); color: var(--codex); }
 .sender-gemini { background: rgba(192,132,252,0.18); color: var(--gemini); }
+.sender-claude { background: rgba(251,146,60,0.2); color: #fdba74; }
+.sender-cursor { background: rgba(96,165,250,0.2); color: #93c5fd; }
 .sender-user { background: rgba(251,191,36,0.18); color: var(--user); }
 .msg-body { font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .msg-time { color: var(--muted); font-size: 11px; }

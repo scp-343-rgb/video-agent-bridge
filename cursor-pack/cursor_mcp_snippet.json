@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "video-agent-bridge": {
+      "command": "python",
+      "args": [
+        "/path/to/video-agent-bridge/src/video_agent_bridge/mcp_server.py",
+        "--agent",
+        "cursor",
+        "--no-auto-hub"
+      ],
+      "env": {
+        "PYTHONUTF8": "1",
+        "VIDEO_BRIDGE_DB": "/path/to/video-agent-bridge/data/bridge.db",
+        "VIDEO_BRIDGE_PORT": "8765"
+      }
+    }
+  }
+}

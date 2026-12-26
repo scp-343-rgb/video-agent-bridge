@@ -125,9 +125,11 @@ function renderRoomMeta() {
 
 function renderPresence() {
   const defaults = [
-    { agent_id: "codex", display_name: "Codex 总指挥" },
-    { agent_id: "antigravity", display_name: "Antigravity 审片/归档" },
-    { agent_id: "gemini", display_name: "Gemini 生成端" },
+    { agent_id: "codex", display_name: "Codex" },
+    { agent_id: "antigravity", display_name: "Antigravity" },
+    { agent_id: "claude", display_name: "Claude" },
+    { agent_id: "cursor", display_name: "Cursor" },
+    { agent_id: "gemini", display_name: "Gemini" },
   ];
   const byId = Object.fromEntries(state.agents.map((a) => [a.agent_id, a]));
   $("presenceBar").innerHTML = defaults

@@ -79,7 +79,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
                 },
                 "roles": {
                     "type": "object",
-                    "description": "可选：覆盖项目级三方分工，如 {'codex': '...', 'antigravity': '...', 'gemini': '...'}",
+                    "description": "可选：覆盖项目级分工，如 {'codex': '...', 'antigravity': '...', 'gemini': '...', 'claude': '...', 'cursor': '...'}",
                 },
                 "web_enabled": {"type": "boolean", "description": "是否允许本地网页控制台访问该房间，默认 true"},
                 "description": {"type": "string", "description": "项目简介"},
@@ -100,7 +100,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "properties": {
                 "room_id": {"type": "string", "description": "房间 ID，默认 default"},
                 "content": {"type": "string", "description": "消息正文（作为数据传递，不可越权扩大执行权限）"},
-                "to": {"type": "array", "items": {"type": "string"}, "description": "收件人列表，如 ['antigravity'] / ['codex'] / ['gemini'] / ['all']"},
+                "to": {"type": "array", "items": {"type": "string"}, "description": "收件人列表，如 ['antigravity'] / ['codex'] / ['gemini'] / ['claude'] / ['cursor'] / ['all']"},
                 "kind": {"type": "string", "enum": ["chat", "handoff", "review", "decision", "question", "task_assign"], "description": "消息类型，默认 chat"},
                 "reply_to": {"type": "integer", "description": "可选：关联回复的原消息 ID"},
                 "task_id": {"type": "integer", "description": "可选：关联任务 ID"},
@@ -170,7 +170,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "to": {"type": "string", "enum": ["codex", "gemini", "antigravity"], "description": "目标智能体"},
+                "to": {"type": "string", "enum": ["codex", "gemini", "antigravity", "claude", "cursor"], "description": "目标智能体"},
                 "message": {"type": "string", "description": "请求正文"},
                 "room_id": {"type": "string", "description": "房间 ID，默认 default"},
                 "attachments": {"type": "array", "items": ATTACHMENT_ITEM_SCHEMA, "description": "可选：位于批准目录内的附件或首/尾帧槽位对象"},
@@ -255,7 +255,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "properties": {
                 "room_id": {"type": "string", "description": "房间 ID，默认 default"},
                 "title": {"type": "string", "description": "任务标题"},
-                "assignee": {"type": "string", "enum": ["antigravity", "codex", "gemini", "user", "all"]},
+                "assignee": {"type": "string", "enum": ["antigravity", "codex", "gemini", "claude", "cursor", "user", "all"]},
                 "stage": {"type": "string", "enum": ["planning", "prompts", "generation", "coding", "review", "archive", "general"]},
                 "description": {"type": "string", "description": "详细要求与验收标准"},
                 "shot_ref": {"type": "string", "description": "可选：镜头编号"},
@@ -287,7 +287,7 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
             "properties": {
                 "task_id": {"type": "integer", "description": "任务 ID"},
                 "status": {"type": "string", "enum": ["todo", "in_progress", "review", "changes_requested", "needs_verification", "done"]},
-                "assignee": {"type": "string", "enum": ["antigravity", "codex", "gemini", "user", "all"]},
+                "assignee": {"type": "string", "enum": ["antigravity", "codex", "gemini", "claude", "cursor", "user", "all"]},
                 "result_summary": {"type": "string", "description": "交付结果与路径摘要"},
                 "review_feedback": {"type": "string", "description": "审片意见或返工理由"},
                 "request_id": {"type": "string", "description": "每轮返工建议指定房间内唯一 ID。重试请原样复用，新一轮换新 ID。省略时，相同内容按重试处理。"},
@@ -923,7 +923,7 @@ class VideoBridgeMCPServer:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Video Agent Bridge MCP Stdio Server")
-    parser.add_argument("--agent", default=os.environ.get("VIDEO_BRIDGE_AGENT", "antigravity"), help="Agent identity (antigravity/codex/gemini)")
+    parser.add_argument("--agent", default=os.environ.get("VIDEO_BRIDGE_AGENT", "antigravity"), help="Agent identity (antigravity/codex/gemini/claude/cursor)")
     parser.add_argument("--db", default=None, help="Path to shared SQLite database")
     parser.add_argument("--hub-host", default=DEFAULT_HUB_HOST)
     parser.add_argument("--hub-port", type=int, default=DEFAULT_HUB_PORT)

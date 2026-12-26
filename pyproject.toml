@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "video-agent-bridge"
-version = "0.2.1"
-description = "Local-first multi-agent MCP collaboration bridge connecting Codex, Antigravity, Claude Code, and Gemini Web for AI video production."
+version = "0.3.0"
+description = "Local-first multi-agent MCP collaboration bridge connecting Codex, Antigravity, Claude Code, Cursor, and Gemini Web for AI video production."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-authors = [{ name = "scp-343" }]
-keywords = ["mcp", "multi-agent", "ai-video", "codex", "antigravity", "gemini", "sqlite"]
+authors = [{ name = "scp-343-rgb" }]
+keywords = ["mcp", "multi-agent", "ai-video", "codex", "antigravity", "claude-code", "cursor", "gemini", "sqlite"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
