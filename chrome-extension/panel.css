@@ -2,7 +2,7 @@
   position: fixed;
   top: 76px;
   right: 16px;
-  width: 340px;
+  width: 360px;
   max-height: calc(100vh - 104px);
   z-index: 999999;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -43,6 +43,24 @@
   gap: 7px;
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.vab-header-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vab-btn-danger {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+.vab-btn-danger:hover {
+  border-color: #f87171;
+  background: rgba(239, 68, 68, 0.3);
 }
 
 .vab-dot {

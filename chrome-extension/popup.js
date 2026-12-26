@@ -25,7 +25,23 @@ toggleBtn.addEventListener("click", () => {
   bridgeEnabled = !bridgeEnabled;
   chrome.storage.local.set({ bridgeEnabled }, () => {
     updateToggleLabel();
-    msgEl.textContent = bridgeEnabled ? "已恢复 Gemini 网页联通。" : "已断开 Gemini 网页联通（已停止轮询）。";
+    if (!bridgeEnabled) {
+      const hubUrl = hubUrlEl.value.trim().replace(/\/+$/, "") || "http://127.0.0.1:8765";
+      const hubToken = hubTokenEl.value.trim();
+      const roomId = roomIdEl.value.trim() || "default";
+      if (hubToken) {
+        chrome.runtime.sendMessage({
+          type: "HUB_FETCH",
+          hubUrl,
+          hubToken,
+          path: `/api/gemini-bridge/disconnect?room_id=${encodeURIComponent(roomId)}&tab_id=popup`,
+          method: "POST",
+        });
+      }
+      msgEl.textContent = "已断开 Gemini 网页联通（已通知中枢离线并停止轮询）。";
+    } else {
+      msgEl.textContent = "已恢复 Gemini 网页联通。";
+    }
   });
 });
 

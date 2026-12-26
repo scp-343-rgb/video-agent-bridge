@@ -21,6 +21,27 @@
     statusText: "人工确认模式就绪（请先在扩展弹窗填入本地 Hub 令牌）。",
   };
 
+  // Pure DOM builder — 100% compatible with Google Trusted Types CSP (ZERO innerHTML!)
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "className") node.className = v;
+      else if (k === "text") node.textContent = String(v);
+      else if (k === "style" && typeof v === "object") Object.assign(node.style, v);
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === "value") node.value = v;
+      else if (k === "selected") node.selected = Boolean(v);
+      else node.setAttribute(k, String(v));
+    }
+    const list = Array.isArray(children) ? children : [children];
+    for (const ch of list) {
+      if (ch === null || ch === undefined || ch === false) continue;
+      node.append(typeof ch === "string" ? document.createTextNode(ch) : ch);
+    }
+    return node;
+  }
+
   function sendBg(msg) {
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(msg, (resp) => {
@@ -49,68 +70,37 @@
   }
 
   // ------------------------------------------------------------------
-  // DOM Adapters & Real Upload Verification
+  // DOM Adapters & Real Upload Verification (zero innerHTML!)
   // ------------------------------------------------------------------
   function findInputBox() {
     const selectors = isAIStudio
       ? [
           'textarea[aria-label*="Type something"]',
           'textarea[placeholder*="Type"]',
-          'ms-autosize-textarea textarea',
-          'textarea',
+          "ms-autosize-textarea textarea",
+          "textarea",
           '[contenteditable="true"]',
         ]
       : [
           'rich-textarea .ql-editor[contenteditable="true"]',
           '.ql-editor[contenteditable="true"]',
           'div[role="textbox"][contenteditable="true"]',
-          'textarea',
+          "textarea",
         ];
     for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (el && el.offsetParent !== null) return el;
+      const box = document.querySelector(sel);
+      if (box && box.offsetParent !== null) return box;
     }
     return null;
-  }
-
-  function findSendButton() {
-    const selectors = isAIStudio
-      ? ['button[aria-label="Run"]', 'button.run-button', 'button[type="submit"]']
-      : [
-          'button.send-button',
-          'button[aria-label*="Send"]',
-          'button[aria-label*="发送"]',
-          'button[mattooltip*="Send"]',
-          'button[mattooltip*="发送"]',
-        ];
-    for (const sel of selectors) {
-      const btn = document.querySelector(sel);
-      if (btn && !btn.disabled && btn.offsetParent !== null) return btn;
-    }
-    return null;
-  }
-
-  function isGenerating() {
-    const stopSelectors = [
-      'button[aria-label*="Stop"]',
-      'button[aria-label*="停止"]',
-      'button.stop-button',
-      '.loading-indicator',
-    ];
-    return stopSelectors.some((sel) => {
-      const el = document.querySelector(sel);
-      return el && el.offsetParent !== null;
-    });
   }
 
   function countUploadedAttachmentChips() {
-    // Count real rendered attachment previews/chips in the input area
     const selectors = isAIStudio
-      ? ['ms-prompt-media', '.attachment-preview', '.file-chip']
+      ? ["ms-prompt-media", ".attachment-preview", ".file-chip"]
       : [
-          'uploader-file-preview',
-          '.file-preview-container img',
-          '.image-preview-container',
+          "uploader-file-preview",
+          ".file-preview-container img",
+          ".image-preview-container",
           '[data-test-id="uploaded-file"]',
           '.input-area-container img[src^="blob:"]',
           '.input-area-container img[src^="data:"]',
@@ -138,8 +128,8 @@
 
   function getModelResponses() {
     const selectors = isAIStudio
-      ? ['ms-chat-turn[data-turn-role="Model"] .turn-content', '.model-prompt-container .text-chunk', 'ms-text-chunk']
-      : ['model-response .markdown', 'model-response message-content', '.response-container .markdown', 'message-content .markdown'];
+      ? ['ms-chat-turn[data-turn-role="Model"] .turn-content', ".model-prompt-container .text-chunk", "ms-text-chunk"]
+      : ["model-response .markdown", "model-response message-content", ".response-container .markdown", "message-content .markdown"];
     for (const sel of selectors) {
       const nodes = Array.from(document.querySelectorAll(sel));
       if (nodes.length) return nodes;
@@ -174,20 +164,20 @@
     return items;
   }
 
-  function setInputText(el, text) {
-    el.focus();
-    if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
+  function setInputText(box, text) {
+    box.focus();
+    if (box.tagName === "TEXTAREA" || box.tagName === "INPUT") {
       const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
-      if (setter) setter.call(el, text);
-      else el.value = text;
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
+      if (setter) setter.call(box, text);
+      else box.value = text;
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      box.dispatchEvent(new Event("change", { bubbles: true }));
     } else {
-      el.innerHTML = "";
+      // Trusted-Types-safe replacement for contenteditable (NO innerHTML!)
       const p = document.createElement("p");
       p.textContent = text;
-      el.appendChild(p);
-      el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+      box.replaceChildren(p);
+      box.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
     }
   }
 
@@ -239,7 +229,6 @@
       await sleep(900);
     }
 
-    // Verify DOM actually reflects all uploaded attachments and no upload error occurred
     const waitDeadline = Date.now() + 8000;
     while (Date.now() < waitDeadline) {
       const st = hasUploadInProgressOrError();
@@ -257,12 +246,12 @@
   }
 
   // ------------------------------------------------------------------
-  // Manual-Confirmation Prepare & Claim Flow (NO blind auto-retry!)
+  // Manual-Confirmation Prepare & Claim Flow
   // ------------------------------------------------------------------
   async function claimAndPrepare(reqMsg) {
     if (state.busy) return;
     state.busy = true;
-    state.statusText = `正在向中枢排他领取 #${reqMsg.id} (tab=${TAB_ID})...`;
+    state.statusText = `正在向中枢排他领取 #${reqMsg.id} (${TAB_ID})...`;
     renderPanel();
 
     try {
@@ -286,7 +275,6 @@
         return;
       }
 
-      // Attach & verify ordered files; STOP if any attachment fails!
       if (reqMsg.attachments && reqMsg.attachments.length) {
         state.statusText = `正在按槽位顺序挂载并核验 ${reqMsg.attachments.length} 个指定素材...`;
         renderPanel();
@@ -313,7 +301,6 @@
   async function submitVerifiedTextReply(reqMsg) {
     const nodes = getModelResponses();
     const text = getLatestModelText();
-    // Prevent closing with a stale pre-existing reply!
     if (nodes.length <= state.baselineCount && text === state.baselineText) {
       await hubApi(`/api/gemini-bridge/needs-verification/${reqMsg.id}`, "POST", {
         tab_id: TAB_ID,
@@ -382,146 +369,171 @@
     pollHub();
   }
 
+  async function toggleBridgeConnection() {
+    state.enabled = !state.enabled;
+    chrome.storage.local.set({ bridgeEnabled: state.enabled });
+    if (!state.enabled) {
+      state.connected = false;
+      state.pending = [];
+      state.activeRequest = null;
+      state.statusText = "已手动断开联通（已停止所有轮询，点击「恢复联通」可重连）。";
+      if (state.hubToken) {
+        await hubApi(
+          `/api/gemini-bridge/disconnect?room_id=${encodeURIComponent(state.roomId)}&tab_id=${encodeURIComponent(TAB_ID)}`,
+          "POST"
+        );
+      }
+      renderPanel();
+    } else {
+      state.statusText = "正在重新连接本地多智能体中枢...";
+      renderPanel();
+      pollHub();
+    }
+  }
+
   // ------------------------------------------------------------------
-  // Floating Dock UI
+  // Floating Dock UI (Pure DOM — Zero innerHTML!)
   // ------------------------------------------------------------------
   const dock = document.createElement("div");
   dock.id = "vab-dock";
-  document.body.appendChild(dock);
-
-  function escapeHtml(s) {
-    return String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  }
+  (document.body || document.documentElement).appendChild(dock);
 
   function renderPanel() {
     dock.classList.toggle("vab-collapsed", state.collapsed);
     const pendingCount = state.pending.length;
     const mediaList = state.activeRequest ? detectGeneratedMediaInLatestTurn() : [];
 
-    dock.innerHTML = `
-      <div class="vab-header">
-        <div class="vab-title">
-          <span class="vab-dot ${state.enabled && state.connected ? "online" : ""}"></span>
-          <span>Gemini 生成桥 (${TAB_ID})</span>
-          ${state.enabled && pendingCount ? `<span class="vab-badge">${pendingCount}</span>` : ""}
-        </div>
-        <div style="display:flex;gap:5px;">
-          <button class="vab-btn ${state.enabled ? "" : "vab-btn-primary"}" id="vab-power" title="一键断开或恢复与本地中枢的联通">${state.enabled ? "断开联通" : "恢复联通"}</button>
-          <button class="vab-btn" id="vab-toggle">${state.collapsed ? "展开" : "收起"}</button>
-        </div>
-      </div>
-      <div class="vab-body">
-        <div class="vab-row">
-          <span style="white-space:nowrap;">项目室</span>
-          <select id="vab-room" class="vab-select">
-            ${(state.rooms.length ? state.rooms : [{ id: state.roomId, name: state.roomId }])
-              .map(
-                (r) =>
-                  `<option value="${escapeHtml(r.id)}" ${r.id === state.roomId ? "selected" : ""}>${escapeHtml(r.name)} (${escapeHtml(r.id)})</option>`
-              )
-              .join("")}
-          </select>
-        </div>
+    // Header
+    const header = el("div", { className: "vab-header" }, [
+      el("div", { className: "vab-title" }, [
+        el("span", { className: `vab-dot ${state.enabled && state.connected ? "online" : ""}` }),
+        el("span", { text: "Gemini 协作桥" }),
+        state.enabled && pendingCount ? el("span", { className: "vab-badge", text: String(pendingCount) }) : null,
+      ]),
+      el("div", { className: "vab-header-btns" }, [
+        el("button", {
+          className: `vab-btn ${state.enabled ? "vab-btn-danger" : "vab-btn-primary"}`,
+          text: state.enabled ? "断开联通" : "恢复联通",
+          title: "一键断开或恢复与本地中枢的联通",
+          onClick: toggleBridgeConnection,
+        }),
+        el("button", {
+          className: "vab-btn",
+          text: state.collapsed ? "展开" : "收起",
+          onClick: () => {
+            state.collapsed = !state.collapsed;
+            renderPanel();
+          },
+        }),
+      ]),
+    ]);
 
-        <div class="vab-status-bar">${escapeHtml(state.statusText)}</div>
+    // Body
+    const roomList = state.rooms.length ? state.rooms : [{ id: state.roomId, name: state.roomId }];
+    const roomSelect = el(
+      "select",
+      {
+        className: "vab-select",
+        onChange: (e) => {
+          state.roomId = e.target.value;
+          chrome.storage.local.set({ roomId: state.roomId });
+          pollHub();
+        },
+      },
+      roomList.map((r) =>
+        el("option", {
+          value: r.id,
+          selected: r.id === state.roomId,
+          text: `${r.name} (${r.id})`,
+        })
+      )
+    );
 
-        ${
-          state.activeRequest
-            ? `<div class="vab-card pending">
-                <div class="vab-card-head">
-                  <strong>🔒 当前标签页已领取 #${state.activeRequest.id}</strong>
-                  <span>人工确认模式</span>
-                </div>
-                <div class="vab-card-text">${escapeHtml(state.activeRequest.content)}</div>
-                ${
-                  mediaList.length
-                    ? `<div style="font-size:11px;color:#86efac;">检测到新生成媒体：${mediaList.map((x) => escapeHtml(x.label)).join("、")}（请下载到项目批准目录后点下方「校验并交付媒体」）</div>`
-                    : ""
-                }
-                <div class="vab-card-actions">
-                  <button class="vab-btn vab-btn-primary" id="vab-deliver-media">🎬 校验并交付本地生成媒体</button>
-                  <button class="vab-btn" id="vab-submit-text">📝 回传新文字回复</button>
-                  <button class="vab-btn" id="vab-mark-verify">⚠️ 标为待核对</button>
-                </div>
-              </div>`
-            : ""
-        }
+    const bodyChildren = [
+      el("div", { className: "vab-row" }, [
+        el("span", { text: `项目室 · ${TAB_ID}`, style: { whiteSpace: "nowrap", color: "#94a3b8" } }),
+        roomSelect,
+      ]),
+      el("div", { className: "vab-status-bar", text: state.statusText }),
+    ];
 
-        <div class="vab-section-title">待 @Gemini 处理的队列 (${pendingCount})</div>
-        ${
-          pendingCount
-            ? state.pending
-                .map((m) => {
-                  const orderedAtts = [...(m.attachments || [])].sort((a, b) => (a.slot_order ?? 0) - (b.slot_order ?? 0));
-                  const attHtml = orderedAtts.length
-                    ? `<div style="font-size:11px;color:#c084fc;">📎 槽位清单：${orderedAtts
-                        .map((a, idx) => `[#${idx + 1}${a.slot_label ? " " + a.slot_label : ""}] ${escapeHtml(a.filename)}`)
-                        .join(" → ")}</div>`
-                    : "";
-                  return `<div class="vab-card pending">
-                    <div class="vab-card-head">
-                      <strong>@${escapeHtml(m.sender)} → @gemini</strong>
-                      <span>#${m.id}</span>
-                    </div>
-                    <div class="vab-card-text">${escapeHtml(m.content)}</div>
-                    ${attHtml}
-                    <div class="vab-card-actions">
-                      <button class="vab-btn vab-btn-primary" data-prepare-id="${m.id}">1. 排他领取并填入核对（不自动发送）</button>
-                    </div>
-                  </div>`;
+    if (state.activeRequest) {
+      const req = state.activeRequest;
+      bodyChildren.push(
+        el("div", { className: "vab-card pending" }, [
+          el("div", { className: "vab-card-head" }, [
+            el("strong", { text: `🔒 已领取 #${req.id}` }),
+            el("span", { text: "人工确认模式" }),
+          ]),
+          el("div", { className: "vab-card-text", text: req.content }),
+          mediaList.length
+            ? el("div", {
+                style: { fontSize: "11px", color: "#86efac" },
+                text: `检测到新生成媒体：${mediaList.map((x) => x.label).join("、")}（请保存到批准目录后点下方校验交付）`,
+              })
+            : null,
+          el("div", { className: "vab-card-actions" }, [
+            el("button", {
+              className: "vab-btn vab-btn-primary",
+              text: "🎬 校验并交付本地生成媒体",
+              onClick: () => submitVerifiedLocalMedia(req),
+            }),
+            el("button", {
+              className: "vab-btn",
+              text: "📝 回传新文字回复",
+              onClick: () => submitVerifiedTextReply(req),
+            }),
+            el("button", {
+              className: "vab-btn",
+              text: "⚠️ 标为待核对",
+              onClick: () => markNeedsVerification(req),
+            }),
+          ]),
+        ])
+      );
+    }
+
+    bodyChildren.push(el("div", { className: "vab-section-title", text: `待 @Gemini 处理的队列 (${pendingCount})` }));
+
+    if (pendingCount > 0) {
+      for (const m of state.pending) {
+        const orderedAtts = [...(m.attachments || [])].sort((a, b) => (a.slot_order ?? 0) - (b.slot_order ?? 0));
+        bodyChildren.push(
+          el("div", { className: "vab-card pending" }, [
+            el("div", { className: "vab-card-head" }, [
+              el("strong", { text: `@${m.sender} → @gemini` }),
+              el("span", { text: `#${m.id}` }),
+            ]),
+            el("div", { className: "vab-card-text", text: m.content }),
+            orderedAtts.length
+              ? el("div", {
+                  style: { fontSize: "11px", color: "#c084fc" },
+                  text: `📎 槽位清单：${orderedAtts.map((a, idx) => `[#${idx + 1}${a.slot_label ? " " + a.slot_label : ""}] ${a.filename}`).join(" → ")}`,
                 })
-                .join("")
-            : `<div style="font-size:11.5px;color:#94a3b8;">当前无待领取队列。人工确认模式不会自动消耗生成额度。</div>`
-        }
-      </div>
-    `;
-
-    dock.querySelector("#vab-power")?.addEventListener("click", async () => {
-      state.enabled = !state.enabled;
-      chrome.storage.local.set({ bridgeEnabled: state.enabled });
-      if (!state.enabled) {
-        state.connected = false;
-        state.pending = [];
-        state.activeRequest = null;
-        state.statusText = "已手动断开联通（已停止所有轮询，点击右上角「恢复联通」可重新连接）。";
-        if (state.hubToken) {
-          await hubApi(
-            `/api/gemini-bridge/disconnect?room_id=${encodeURIComponent(state.roomId)}&tab_id=${encodeURIComponent(TAB_ID)}`,
-            "POST"
-          );
-        }
-        renderPanel();
-      } else {
-        state.statusText = "正在重新连接本地多智能体中枢...";
-        renderPanel();
-        pollHub();
+              : null,
+            el("div", { className: "vab-card-actions" }, [
+              el("button", {
+                className: "vab-btn vab-btn-primary",
+                text: "1. 排他领取并填入核对（不自动发送）",
+                onClick: () => claimAndPrepare(m),
+              }),
+            ]),
+          ])
+        );
       }
-    });
-    dock.querySelector("#vab-toggle")?.addEventListener("click", () => {
-      state.collapsed = !state.collapsed;
-      renderPanel();
-    });
-    dock.querySelector("#vab-room")?.addEventListener("change", (e) => {
-      state.roomId = e.target.value;
-      chrome.storage.local.set({ roomId: state.roomId });
-      pollHub();
-    });
-    dock.querySelector("#vab-deliver-media")?.addEventListener("click", () => {
-      if (state.activeRequest) submitVerifiedLocalMedia(state.activeRequest);
-    });
-    dock.querySelector("#vab-submit-text")?.addEventListener("click", () => {
-      if (state.activeRequest) submitVerifiedTextReply(state.activeRequest);
-    });
-    dock.querySelector("#vab-mark-verify")?.addEventListener("click", () => {
-      if (state.activeRequest) markNeedsVerification(state.activeRequest);
-    });
-    dock.querySelectorAll("[data-prepare-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = Number(btn.getAttribute("data-prepare-id"));
-        const m = state.pending.find((x) => x.id === id);
-        if (m) claimAndPrepare(m);
-      });
-    });
+    } else {
+      bodyChildren.push(
+        el("div", {
+          style: { fontSize: "11.5px", color: "#94a3b8" },
+          text: state.enabled
+            ? "当前无待领取队列。人工确认模式不会自动消耗生成额度。"
+            : "联通已关闭，不会向本地中枢发送任何请求。",
+        })
+      );
+    }
+
+    const body = el("div", { className: "vab-body" }, bodyChildren);
+    dock.replaceChildren(header, body);
   }
 
   async function pollHub() {
