@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 460" width="1160" height="460" fill="none">
+  <defs>
+    <linearGradient id="archBg" x1="0" y1="0" x2="1160" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B0F19"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#818CF8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34D399"/>
+    </marker>
+  </defs>
+
+  <rect width="1160" height="460" rx="18" fill="url(#archBg)" stroke="#25324B" stroke-width="2"/>
+  <text x="34" y="42" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="700">Local-First Multi-Agent Architecture</text>
+  <text x="34" y="64" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13">Default mode: --no-auto-hub &amp; mode="room" (zero cloud relay, zero silent external spend)</text>
+
+  <!-- Left Column: Desktop / IDE MCP Agents -->
+  <rect x="34" y="88" width="286" height="338" rx="14" fill="#131B2E" stroke="#334155" stroke-width="1.5"/>
+  <text x="54" y="116" fill="#E2E8F0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15" font-weight="700">Desktop &amp; IDE MCP Clients</text>
+  <text x="54" y="136" fill="#64748B" font-family="ui-monospace, Consolas, monospace" font-size="11.5">Stdio MCP (JSON-RPC 2.0)</text>
+
+  <g transform="translate(52, 152)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="0" y="0" width="250" height="54" rx="10" fill="#0F172A" stroke="#34D399" stroke-width="1.4"/>
+    <text x="14" y="23" fill="#6EE7B7" font-size="14" font-weight="700">Codex (Chief Commander)</text>
+    <text x="14" y="42" fill="#94A3B8" font-size="11.5">Shots, prompts, dispatch, rework</text>
+
+    <rect x="0" y="66" width="250" height="54" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.4"/>
+    <text x="14" y="89" fill="#7DD3FC" font-size="14" font-weight="700">Antigravity (Review &amp; Ops)</text>
+    <text x="14" y="108" fill="#94A3B8" font-size="11.5">Review, metrics, repair, archiving</text>
+
+    <rect x="0" y="132" width="250" height="54" rx="10" fill="#0F172A" stroke="#FB923C" stroke-width="1.4"/>
+    <text x="14" y="155" fill="#FDBA74" font-size="14" font-weight="700">Claude Code</text>
+    <text x="14" y="174" fill="#94A3B8" font-size="11.5">Script polish &amp; refactoring</text>
+
+    <rect x="0" y="198" width="250" height="54" rx="10" fill="#0F172A" stroke="#60A5FA" stroke-width="1.4"/>
+    <text x="14" y="221" fill="#93C5FD" font-size="14" font-weight="700">Cursor IDE</text>
+    <text x="14" y="240" fill="#94A3B8" font-size="11.5">In-editor scripts &amp; UI iteration</text>
+  </g>
+
+  <!-- Center Column: SQLite WAL Core Hub -->
+  <rect x="394" y="88" width="356" height="338" rx="14" fill="#151E34" stroke="#6366F1" stroke-width="2"/>
+  <text x="416" y="118" fill="#C7D2FE" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16" font-weight="700">Local SQLite WAL Core</text>
+  <text x="416" y="138" fill="#818CF8" font-family="ui-monospace, Consolas, monospace" font-size="12">data/bridge.db (Single File, Multi-Process)</text>
+
+  <g transform="translate(414, 156)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">
+    <rect x="0" y="0" width="316" height="44" rx="9" fill="#0F172A" stroke="#334155"/>
+    <text x="14" y="19" fill="#F8FAFC" font-weight="600">Per-Message Acks &amp; Contiguous Cursors</text>
+    <text x="14" y="36" fill="#94A3B8" font-size="11">Out-of-order replies never hide earlier tasks</text>
+
+    <rect x="0" y="54" width="316" height="44" rx="9" fill="#0F172A" stroke="#334155"/>
+    <text x="14" y="73" fill="#F8FAFC" font-weight="600">Atomic Tasks, Claims &amp; Rework Rounds</text>
+    <text x="14" y="90" fill="#94A3B8" font-size="11">request_id dedup · guards review / done</text>
+
+    <rect x="0" y="108" width="316" height="44" rx="9" fill="#0F172A" stroke="#334155"/>
+    <text x="14" y="127" fill="#F8FAFC" font-weight="600">Approved-Root File Sandbox</text>
+    <text x="14" y="144" fill="#94A3B8" font-size="11">Blocks outside paths, symlinks &amp; NTFS junctions</text>
+
+    <rect x="0" y="162" width="316" height="44" rx="9" fill="#0F172A" stroke="#334155"/>
+    <text x="14" y="181" fill="#F8FAFC" font-weight="600">Verified Media Decode Gate</text>
+    <text x="14" y="198" fill="#94A3B8" font-size="11">Pillow image + FFmpeg frame-1 + SHA-256 check</text>
+
+    <rect x="0" y="216" width="316" height="36" rx="9" fill="#1E1B4B" stroke="#818CF8" stroke-dasharray="4 3"/>
+    <text x="158" y="239" text-anchor="middle" fill="#C7D2FE" font-size="11.5" font-weight="600">External API Gate: confirm_external=true required</text>
+  </g>
+
+  <!-- Right Column: Optional Local HTTP/SSE + Multi-AI Web & Confirmed APIs -->
+  <rect x="824" y="88" width="302" height="190" rx="14" fill="#131B2E" stroke="#C084FC" stroke-width="1.5"/>
+  <text x="844" y="116" fill="#E9D5FF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15" font-weight="700">Optional Local Hub + Web Bridge</text>
+  <text x="844" y="135" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="11">127.0.0.1:8765 · Bearer Token + SSE</text>
+
+  <g transform="translate(842, 148)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">
+    <rect x="0" y="0" width="266" height="52" rx="9" fill="#0F172A" stroke="#334155"/>
+    <text x="12" y="20" fill="#F8FAFC" font-weight="600">3-Column Studio Control Room</text>
+    <text x="12" y="39" fill="#94A3B8" font-size="11">Tasks · Live Group Chat · Versioned Docs</text>
+
+    <rect x="0" y="62" width="266" height="54" rx="9" fill="#0F172A" stroke="#F472B6"/>
+    <text x="12" y="82" fill="#FBCFE8" font-weight="600">MV3 Companion (Human-Confirmed)</text>
+    <text x="12" y="101" fill="#94A3B8" font-size="10.5">Gemini · Seedance/即梦 · Kling · Hailuo · Vidu · DS</text>
+  </g>
+
+  <rect x="824" y="294" width="302" height="132" rx="14" fill="#131B2E" stroke="#2DD4BF" stroke-width="1.5"/>
+  <text x="844" y="322" fill="#99F6E4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15" font-weight="700">Confirmed APIs (Opt-In Only)</text>
+  <g transform="translate(842, 336)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" fill="#CBD5E1">
+    <text x="0" y="16">• Volcengine Ark Seedance Video API</text>
+    <text x="0" y="38">• DeepSeek / Qwen / Doubao / Kimi / GLM</text>
+    <text x="0" y="60">• Gemini REST API (multimodal)</text>
+    <text x="0" y="80" fill="#5EEAD4" font-size="11">Always previews service &amp; file manifest first</text>
+  </g>
+
+  <!-- Arrows -->
+  <line x1="322" y1="255" x2="390" y2="255" stroke="#34D399" stroke-width="2.5" marker-start="url(#arrowGreen)" marker-end="url(#arrowGreen)"/>
+  <line x1="752" y1="185" x2="820" y2="185" stroke="#818CF8" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <line x1="752" y1="360" x2="820" y2="360" stroke="#818CF8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+</svg>

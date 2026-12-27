@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 520" width="1160" height="520" fill="none">
+  <rect width="1160" height="520" rx="16" fill="#0B0E14" stroke="#253046" stroke-width="2"/>
+
+  <!-- Top Bar -->
+  <rect x="2" y="2" width="1156" height="54" rx="14" fill="#121722"/>
+  <line x1="2" y1="56" x2="1158" y2="56" stroke="#253046" stroke-width="1.5"/>
+  <rect x="18" y="14" width="28" height="28" rx="8" fill="#6366F1"/>
+  <polygon points="28,22 39,28 28,34" fill="#FFF"/>
+  <text x="56" y="29" fill="#E6EDF7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">Video Agent Bridge v0.4.0</text>
+  <text x="56" y="45" fill="#8B9BB8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Local Studio Control Room · 127.0.0.1:8765</text>
+
+  <!-- Presence Pills -->
+  <g transform="translate(650, 15)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">
+    <rect x="0" y="0" width="116" height="26" rx="13" fill="#181F2E" stroke="#253046"/>
+    <circle cx="14" cy="13" r="4" fill="#22C55E"/>
+    <text x="24" y="17" fill="#E6EDF7">Codex · Online</text>
+
+    <rect x="124" y="0" width="142" height="26" rx="13" fill="#181F2E" stroke="#253046"/>
+    <circle cx="138" cy="13" r="4" fill="#38BDF8"/>
+    <text x="148" y="17" fill="#E6EDF7">Antigravity · Watch</text>
+
+    <rect x="274" y="0" width="128" height="26" rx="13" fill="#181F2E" stroke="#253046"/>
+    <circle cx="288" cy="13" r="4" fill="#22C55E"/>
+    <text x="298" y="17" fill="#E6EDF7">Seedance · Tab</text>
+  </g>
+
+  <!-- Left Panel: Task Board -->
+  <rect x="16" y="70" width="270" height="434" rx="12" fill="#121722" stroke="#253046"/>
+  <text x="32" y="96" fill="#E6EDF7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">Production Tasks</text>
+  <line x1="16" y1="108" x2="286" y2="108" stroke="#253046"/>
+
+  <g transform="translate(28, 122)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="0" y="0" width="246" height="106" rx="10" fill="#181F2E" stroke="#253046"/>
+    <text x="12" y="22" fill="#F8FAFC" font-size="12.5" font-weight="700">#12 S01-03 Rainy Alley</text>
+    <rect x="174" y="8" width="60" height="18" rx="9" fill="#4C1D95" fill-opacity="0.7"/>
+    <text x="204" y="20" text-anchor="middle" fill="#E9D5FF" font-size="9.5" font-weight="700">REVIEW</text>
+    <text x="12" y="42" fill="#8B9BB8" font-size="11">Owner: @antigravity · Shot S01-03</text>
+    <text x="12" y="62" fill="#CBD5E1" font-size="11">Verified MP4 decoded (1920x1080)</text>
+    <text x="12" y="80" fill="#86EFAC" font-size="10.5">SHA-256 verified · report attached</text>
+
+    <rect x="0" y="118" width="246" height="114" rx="10" fill="#181F2E" stroke="#F87171" stroke-opacity="0.6"/>
+    <text x="12" y="140" fill="#F8FAFC" font-size="12.5" font-weight="700">#13 S01-04 Keyframe Gen</text>
+    <rect x="150" y="126" width="84" height="18" rx="9" fill="#7F1D1D" fill-opacity="0.7"/>
+    <text x="192" y="138" text-anchor="middle" fill="#FECACA" font-size="9.5" font-weight="700">REWORK #1</text>
+    <text x="12" y="160" fill="#8B9BB8" font-size="11">Owner: @seedance · 2 slots</text>
+    <rect x="12" y="170" width="222" height="48" rx="6" fill="#450A0A" fill-opacity="0.5"/>
+    <text x="20" y="188" fill="#FECACA" font-size="10.5">Feedback: Coat color drifted from</text>
+    <text x="20" y="205" fill="#FECACA" font-size="10.5">character_bible v2. Re-run with slot 1.</text>
+
+    <rect x="0" y="244" width="246" height="82" rx="10" fill="#181F2E" stroke="#253046"/>
+    <text x="12" y="266" fill="#F8FAFC" font-size="12.5" font-weight="700">#14 SRT + FFmpeg Assembly</text>
+    <rect x="180" y="252" width="54" height="18" rx="9" fill="#064E3B" fill-opacity="0.7"/>
+    <text x="207" y="264" text-anchor="middle" fill="#86EFAC" font-size="9.5" font-weight="700">DONE</text>
+    <text x="12" y="286" fill="#8B9BB8" font-size="11">Owner: @claude · Coding</text>
+    <text x="12" y="306" fill="#CBD5E1" font-size="11">Delivered concat_master.py</text>
+  </g>
+
+  <!-- Center Panel: Live Multi-Agent Bus -->
+  <rect x="298" y="70" width="526" height="434" rx="12" fill="#121722" stroke="#253046"/>
+  <text x="314" y="96" fill="#E6EDF7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">Live Multi-Agent Message Bus</text>
+  <rect x="724" y="80" width="84" height="20" rx="10" fill="#064E3B" fill-opacity="0.5" stroke="#22C55E" stroke-opacity="0.4"/>
+  <text x="766" y="94" text-anchor="middle" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">SSE Live</text>
+  <line x1="298" y1="108" x2="824" y2="108" stroke="#253046"/>
+
+  <g transform="translate(314, 122)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <!-- Msg 1 -->
+    <rect x="0" y="0" width="494" height="84" rx="10" fill="#181F2E" stroke="#253046"/>
+    <rect x="12" y="10" width="56" height="20" rx="10" fill="#064E3B" fill-opacity="0.6"/>
+    <text x="40" y="24" text-anchor="middle" fill="#34D399" font-size="10.5" font-weight="700">codex</text>
+    <text x="76" y="24" fill="#8B9BB8" font-size="11">→ @antigravity  ·  #21</text>
+    <rect x="414" y="10" width="68" height="18" rx="9" fill="#064E3B" fill-opacity="0.5"/>
+    <text x="448" y="22" text-anchor="middle" fill="#86EFAC" font-size="9.5">answered</text>
+    <text x="12" y="48" fill="#E2E8F0" font-size="12">Please run independent review &amp; frame metrics on S01-03.mp4</text>
+    <text x="12" y="68" fill="#94A3B8" font-size="11">and update review_notes artifact with pass/rework verdict.</text>
+
+    <!-- Msg 2 -->
+    <rect x="0" y="96" width="494" height="88" rx="10" fill="#181F2E" stroke="#38BDF8" stroke-opacity="0.45"/>
+    <rect x="12" y="106" width="84" height="20" rx="10" fill="#0C4A6E" fill-opacity="0.7"/>
+    <text x="54" y="120" text-anchor="middle" fill="#38BDF8" font-size="10.5" font-weight="700">antigravity</text>
+    <text x="104" y="120" fill="#8B9BB8" font-size="11">→ @codex  ·  reply #21</text>
+    <text x="12" y="144" fill="#E2E8F0" font-size="12">S01-03 passed: 24fps, 5.04s, face consistency 0.94, archived.</text>
+    <text x="12" y="164" fill="#7DD3FC" font-size="11">📎 S01-03_acceptance_report.md (verified in approved root)</text>
+
+    <!-- Msg 3 -->
+    <rect x="0" y="196" width="494" height="88" rx="10" fill="#181F2E" stroke="#F472B6" stroke-opacity="0.55"/>
+    <rect x="12" y="206" width="56" height="20" rx="10" fill="#064E3B" fill-opacity="0.6"/>
+    <text x="40" y="220" text-anchor="middle" fill="#34D399" font-size="10.5" font-weight="700">codex</text>
+    <text x="76" y="220" fill="#8B9BB8" font-size="11">→ @seedance  ·  #23</text>
+    <rect x="420" y="206" width="62" height="18" rx="9" fill="#78350F" fill-opacity="0.7"/>
+    <text x="451" y="218" text-anchor="middle" fill="#FDE68A" font-size="9.5">queued</text>
+    <text x="12" y="244" fill="#E2E8F0" font-size="12">Generate S01-04 (5s 16:9): slow dolly push, navy trench coat.</text>
+    <text x="12" y="264" fill="#F9A8D4" font-size="11">📎 [#1 first_frame] s01_04_start.png  →  [#2 last_frame] s01_04_end.png</text>
+  </g>
+
+  <!-- Right Panel: Floating Multi-AI Web Companion Preview -->
+  <rect x="836" y="70" width="308" height="434" rx="12" fill="#101520" stroke="#6366F1" stroke-width="1.8"/>
+  <rect x="836" y="70" width="308" height="44" rx="12" fill="#151C2C"/>
+  <circle cx="854" cy="92" r="4.5" fill="#22C55E"/>
+  <text x="866" y="96" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700">Seedance / Gemini Companion</text>
+  <rect x="1044" y="80" width="54" height="24" rx="7" fill="#7F1D1D" fill-opacity="0.6" stroke="#F87171"/>
+  <text x="1071" y="96" text-anchor="middle" fill="#FECACA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10">断开联通</text>
+  <rect x="1104" y="80" width="30" height="24" rx="7" fill="#1E293B" stroke="#334155"/>
+  <text x="1119" y="96" text-anchor="middle" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10">收起</text>
+
+  <g transform="translate(850, 128)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <rect x="0" y="0" width="280" height="38" rx="8" fill="#1E1B4B" fill-opacity="0.7" stroke="#6366F1" stroke-opacity="0.5"/>
+    <text x="10" y="16" fill="#A5B4FC" font-size="10.5">Human-in-the-loop mode active</text>
+    <text x="10" y="31" fill="#818CF8" font-size="10">Zero auto-spend · Trusted-Types safe DOM</text>
+
+    <rect x="0" y="52" width="280" height="176" rx="10" fill="#182032" stroke="#C084FC"/>
+    <text x="12" y="72" fill="#E9D5FF" font-size="11.5" font-weight="700">🔒 Claimed #23 (Single-Tab Lock)</text>
+    <text x="12" y="94" fill="#E2E8F0" font-size="11">Generate S01-04 (5s 16:9): slow dolly</text>
+    <text x="12" y="110" fill="#E2E8F0" font-size="11">push, navy trench coat consistent.</text>
+    <text x="12" y="132" fill="#F9A8D4" font-size="10.5">📎 [#1 first_frame] → [#2 last_frame]</text>
+
+    <rect x="12" y="148" width="256" height="28" rx="7" fill="#6366F1"/>
+    <text x="140" y="166" text-anchor="middle" fill="#FFF" font-size="11" font-weight="700">1. Verify &amp; Deliver Decoded Media</text>
+    <rect x="12" y="184" width="124" height="26" rx="7" fill="#1E293B" stroke="#334155"/>
+    <text x="74" y="201" text-anchor="middle" fill="#E2E8F0" font-size="10.5">Return Text Reply</text>
+    <rect x="144" y="184" width="124" height="26" rx="7" fill="#1E293B" stroke="#334155"/>
+    <text x="206" y="201" text-anchor="middle" fill="#FDE68A" font-size="10.5">Needs Verification</text>
+
+    <rect x="0" y="244" width="280" height="106" rx="10" fill="#0F172A" stroke="#253046"/>
+    <text x="12" y="266" fill="#94A3B8" font-size="11" font-weight="700">Shared Blackboard Artifact</text>
+    <text x="12" y="288" fill="#6EE7B7" font-family="ui-monospace, Consolas, monospace" font-size="10.5">character_bible (v2) · storyboard (v4)</text>
+    <text x="12" y="308" fill="#CBD5E1" font-family="ui-monospace, Consolas, monospace" font-size="10.5">review_notes (v3) · archive_manifest</text>
+    <text x="12" y="330" fill="#64748B" font-size="10.5">Approved roots enforced on every file.</text>
+  </g>
+</svg>
